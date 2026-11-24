@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import Svg, { Circle, G } from "react-native-svg";
 import { useTranslation } from "react-i18next";
 
+import { getDashboardData } from "../../services/dashboard.service";
+import { resolveApiErrorMessage } from "../../i18n/resolve-api-error-message";
 import { APP_COLORS } from "../../constants/colors";
 import {
-  getOverviewDataset,
   mapOverviewSpendingToChartData,
   OverviewCategoryExpense,
   ReportFilterDays,
@@ -34,8 +35,12 @@ const CHART_RADIUS = (CHART_SIZE - CHART_STROKE_WIDTH) / 2;
 const CHART_CENTER = CHART_SIZE / 2;
 const DEFAULT_VISIBLE_CATEGORIES = 3;
 
-function formatMoney(value: number) {
-  return `$${value.toFixed(2)}`;
+function formatMoney(value: number, currencyCode: string) {
+  try {
+    return new Intl.NumberFormat(undefined, { style: "currency", currency: currencyCode, maximumFractionDigits: 2 }).format(value);
+  } catch {
+    return `${currencyCode} ${value.toFixed(2)}`;
+  }
 }
 
 type NetWorthSectionProps = {
@@ -51,6 +56,8 @@ export function NetWorthSection({ refreshKey = 0 }: NetWorthSectionProps) {
     365: [],
   });
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<unknown>(null);
+  const requestId = useRef(0);
   const [selectedFilterDays, setSelectedFilterDays] = useState<ReportFilterDays>(30);
   const [isDetailsExpanded, setIsDetailsExpanded] = useState(false);
   const [authUser, setAuthUser] = useState<User | null>(getAuthUserSnapshot());
@@ -70,9 +77,12 @@ export function NetWorthSection({ refreshKey = 0 }: NetWorthSectionProps) {
   const baseCurrencyCode = getUserBaseCurrencyCode(authUser);
 
   const loadOverviewDataset = useCallback(async () => {
+    const currentRequest = ++requestId.current;
     try {
       setIsLoading(true);
-      const dataset = await getOverviewDataset();
+      setLoadError(null);
+      const dataset = await getDashboardData();
+      if (currentRequest !== requestId.current) return;
 
       setOverviewByDays({
         7: mapOverviewSpendingToChartData(dataset[7]),
@@ -80,13 +90,16 @@ export function NetWorthSection({ refreshKey = 0 }: NetWorthSectionProps) {
         182: mapOverviewSpendingToChartData(dataset[182]),
         365: mapOverviewSpendingToChartData(dataset[365]),
       });
+    } catch (error) {
+      if (currentRequest === requestId.current) setLoadError(error);
     } finally {
-      setIsLoading(false);
+      if (currentRequest === requestId.current) setIsLoading(false);
     }
-  }, []);
+  }, [authUser?.id, baseCurrencyCode]);
 
   useEffect(() => {
     loadOverviewDataset();
+    return () => { requestId.current++; };
   }, [loadOverviewDataset]);
 
   useEffect(() => {
@@ -186,6 +199,15 @@ export function NetWorthSection({ refreshKey = 0 }: NetWorthSectionProps) {
         <View className="mt-6 items-center justify-center py-6">
           <ActivityIndicator color={APP_COLORS.actionPrimary} />
         </View>
+      ) : loadError ? (
+        <View className="mt-6 items-center rounded-2xl bg-app-cardSoft px-4 py-8">
+          <Text className="text-center text-sm text-app-textSecondary">
+            {resolveApiErrorMessage(loadError, t, "home.errors.failedToLoadDashboard")}
+          </Text>
+          <Pressable onPress={loadOverviewDataset} className="mt-3 px-4 py-2">
+            <Text className="text-sm font-semibold text-app-primary">{t("common.retry")}</Text>
+          </Pressable>
+        </View>
       ) : expensesByCategory.length === 0 ? (
         <View className="mt-6 items-center justify-center rounded-2xl bg-app-cardSoft px-4 py-8">
           <Text className="text-center text-sm text-app-textSecondary">{t("home.expenseChart.noExpensesInPeriod")}</Text>
@@ -234,7 +256,7 @@ export function NetWorthSection({ refreshKey = 0 }: NetWorthSectionProps) {
                 }}
               >
                 <Text className="text-xs text-app-textSecondary">{t("home.expenseChart.total")}</Text>
-                <Text className="mt-1 text-base font-bold text-app-textPrimary">{formatMoney(totalExpenses)}</Text>
+                <Text className="mt-1 text-base font-bold text-app-textPrimary">{formatMoney(totalExpenses, baseCurrencyCode)}</Text>
                 <Text className="mt-1 text-[11px] font-semibold text-app-textSecondary">{baseCurrencyCode}</Text>
               </View>
             </View>
@@ -259,7 +281,7 @@ export function NetWorthSection({ refreshKey = 0 }: NetWorthSectionProps) {
                   </View>
 
                   <View className="items-end">
-                    <Text className="text-sm font-semibold text-app-textPrimary">{formatMoney(item.amount)}</Text>
+                    <Text className="text-sm font-semibold text-app-textPrimary">{formatMoney(item.amount, baseCurrencyCode)}</Text>
                     <Text className="text-xs text-app-textSecondary">{percent.toFixed(1)}%</Text>
                   </View>
                 </View>

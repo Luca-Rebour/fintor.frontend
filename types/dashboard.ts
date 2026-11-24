@@ -1,9 +1,3 @@
-export type QuickAction = {
-  id: string;
-  label: string;
-  icon: "Plus" | "Send" | "Maximize2" | "MoreHorizontal";
-};
-
 export type CashFlowMetric = {
   id: string;
   label: string;
@@ -16,15 +10,4 @@ export type GoalProgress = {
   current: number;
   target: number;
   progressPercent: number;
-};
-
-export type DashboardData = {
-  userName: string;
-  totalNetWorth: string;
-  monthlyChange: string;
-  pendingIncomeAmount: string;
-  pendingIncomeSource: string;
-  cashFlow: CashFlowMetric[];
-  quickActions: QuickAction[];
-  goal: GoalProgress;
 };

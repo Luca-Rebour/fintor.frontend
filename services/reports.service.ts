@@ -34,58 +34,31 @@ function createEmptyOverview(daysAgo: ReportFilterDays): FinancialSummaryDTO {
 type OverviewDataset = Record<ReportFilterDays, FinancialSummaryDTO>;
 
 function pickOverviewByDays(response: GetFinancialSummaryResponseDTO, daysAgo: ReportFilterDays): FinancialSummaryDTO | null {
-  return response.find((item) => item.daysAgo === daysAgo) ?? response[0] ?? null;
+  return response.find((item) => item.daysAgo === daysAgo) ?? null;
 }
 
 export async function getOverviewByFilter(filterDays: number): Promise<FinancialSummaryDTO> {
-  try {
-    const safeFilterDays = toValidFilterDays(filterDays);
-    const dataset = await getOverviewDataset();
-    return dataset[safeFilterDays] ?? createEmptyOverview(safeFilterDays);
-  } catch (error) {
-    console.error("Error fetching reports overview:", error);
-    return createEmptyOverview(toValidFilterDays(filterDays));
-  }
+  const safeFilterDays = toValidFilterDays(filterDays);
+  const dataset = await getOverviewDataset();
+  return dataset[safeFilterDays];
 }
 
 export async function getOverviewDataset(): Promise<OverviewDataset> {
   const filters: ReportFilterDays[] = [7, 30, 182, 365];
+  const response = await apiGet<GetFinancialSummaryResponseDTO>("/reports/overview");
+  if (!Array.isArray(response)) throw new Error("Invalid overview response");
 
-  try {
-    const response = await apiGet<GetFinancialSummaryResponseDTO>("/reports/overview");
-
-    const dataset: OverviewDataset = {
-      7: createEmptyOverview(7),
-      30: createEmptyOverview(30),
-      182: createEmptyOverview(182),
-      365: createEmptyOverview(365),
-    };
-
-    for (const daysAgo of filters) {
-      const overview = pickOverviewByDays(response, daysAgo);
-      if (overview) {
-        const model = mapFinancialSummaryDtoToModel(overview);
-        dataset[daysAgo] = {
-          daysAgo,
-          totalBalance: model.totalBalance,
-          totalIncome: model.totalIncome,
-          totalExpense: model.totalExpense,
-          categorySpending: model.categorySpending,
-          categoryEarning: model.categoryEarning,
-        };
-      }
-    }
-
-    return dataset;
-  } catch (error) {
-    console.error("Error fetching reports overview dataset:", error);
-    return {
-      7: createEmptyOverview(7),
-      30: createEmptyOverview(30),
-      182: createEmptyOverview(182),
-      365: createEmptyOverview(365),
-    };
+  const dataset: OverviewDataset = {
+    7: createEmptyOverview(7),
+    30: createEmptyOverview(30),
+    182: createEmptyOverview(182),
+    365: createEmptyOverview(365),
+  };
+  for (const daysAgo of filters) {
+    const overview = pickOverviewByDays(response, daysAgo);
+    if (overview) dataset[daysAgo] = mapFinancialSummaryDtoToModel(overview);
   }
+  return dataset;
 }
 
 export function mapOverviewSpendingToChartData(

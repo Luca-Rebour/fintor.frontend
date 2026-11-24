@@ -40,7 +40,7 @@ function LayoutWithInsets() {
         paddingTop: insets.top,
       }}
     >
-      <StatusBar style="light" translucent backgroundColor="transparent" />
+      <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false }} />
       <Toast bottomOffset={insets.bottom + 12} />
     </View>

@@ -638,7 +638,7 @@ export default function TransactionsScreen() {
                 {error}
               </Text>
             </View>
-          ) : null
+          ) : undefined
         }
         renderItem={({ item }) => {
           if (item.kind === "group") {

@@ -181,6 +181,8 @@ const en = {
       welcomeBack: "Welcome back",
     },
     cashFlow: {
+      loading: "Calculating…",
+      unavailable: "Unavailable",
       title: "Cash Flow",
       viewReport: "View Report",
     },

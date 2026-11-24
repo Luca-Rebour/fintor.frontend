@@ -1,5 +1,6 @@
 import { APP_COLORS } from "../../constants/colors";
 import React from "react";
+import type { ColorValue } from "react-native";
 
 const LucideIcons = require("lucide-react-native/dist/esm/lucide-react-native.js") as Record<
   string,
@@ -9,7 +10,7 @@ const LucideIcons = require("lucide-react-native/dist/esm/lucide-react-native.js
 type AppIconProps = {
   name: string;
   size?: number;
-  color?: string;
+  color?: ColorValue;
   strokeWidth?: number;
   style?: unknown;
 };

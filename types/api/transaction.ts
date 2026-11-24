@@ -10,6 +10,7 @@ export type CreateTransactionRequestDTO = {
 };
 
 export type CreateTransactionResponseDTO = {
+  goalId?: string | null;
   id: string;
   amount: number;
   description: string;
@@ -25,6 +26,7 @@ export type CreateTransactionResponseDTO = {
 };
 
 export type GetTransactionDTO = {
+  goalId?: string | null;
   id: string;
   amount: number;
   description: string;

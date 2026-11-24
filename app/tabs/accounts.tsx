@@ -165,7 +165,7 @@ export default function AccountsScreen() {
           }
           renderItem={({ item }) => (
             <AccountListCard
-              iconName={item.iconName}
+              iconName={item.iconName ?? "Wallet"}
               accountName={item.label}
               subtitle={item.subtitle}
               totalBalanceLabel={t("accounts.totalBalanceLabel")}

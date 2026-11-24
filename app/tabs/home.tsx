@@ -9,7 +9,6 @@ import { GoalSection } from "../../components/home/GoalSection";
 import { NetWorthSection } from "../../components/home/ExpenseByCategoryChart";
 import { PendingIncomeCard } from "../../components/home/PendingIncomeCard";
 import { getAuthUserSnapshot, subscribeToAuthUser } from "../../services/auth.service";
-import { getDashboardData } from "../../services/dashboard.service";
 import { getGoalsData } from "../../services/goals.service";
 import {
 	getTransactionsData,
@@ -22,7 +21,8 @@ import {
 	refreshRecurringTransactionsData,
 	subscribeToRecurringTransactions,
 } from "../../services/recurringTransactions.service";
-import { DashboardData } from "../../types/dashboard";
+import { calculateMonthlyCashFlow, MonthlyCashFlow } from "../../services/monthly-cash-flow";
+import { getExchangeRateForCurrencies } from "../../services/currencies.service";
 import { AuthUserModel as User } from "../../types/models/auth.model";
 import { GoalModel as GoalApi } from "../../types/models/goal.model";
 import { RecurringPendingApprovalApiDTO, RecurringTransactionsData } from "../../types/recurring";
@@ -41,19 +41,6 @@ function isPendingStatus(value: unknown): boolean {
 	}
 
 	return false;
-}
-
-function isDateInCurrentMonth(dateValue: string, now: Date): boolean {
-	const transactionDate = new Date(dateValue);
-
-	if (Number.isNaN(transactionDate.getTime())) {
-		return false;
-	}
-
-	return (
-		transactionDate.getFullYear() === now.getFullYear() &&
-		transactionDate.getMonth() === now.getMonth()
-	);
 }
 
 function getUserBaseCurrencyCode(user: User | null): string {
@@ -82,7 +69,6 @@ function formatCurrencyAmount(amount: number, currencyCode: string): string {
 
 export default function HomeScreen() {
 	const { t } = useTranslation();
-	const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
 	const [goalsData, setGoalsData] = useState<GoalApi[]>([]);
 	const [recurringData, setRecurringData] = useState<RecurringTransactionsData>(getRecurringTransactionsSnapshot());
 	const [transactionsData, setTransactionsData] = useState<TransactionDTO[]>(getTransactionsSnapshot());
@@ -99,13 +85,11 @@ export default function HomeScreen() {
 				setIsLoading(true);
 			}
 			setError("");
-			const [data, goals] = await Promise.all([
-				getDashboardData(),
+			const [goals] = await Promise.all([
 				getGoalsData(),
 				refreshRecurringTransactionsData(),
 				getTransactionsData(),
 			]);
-			setDashboardData(data);
 			setGoalsData(goals);
 		} catch (loadError) {
 			const message = resolveApiErrorMessage(loadError, t, "home.errors.failedToLoadDashboard");
@@ -133,6 +117,7 @@ export default function HomeScreen() {
 			setIsConfirmingPending(true);
 			await confirmPendingRecurringApproval(pendingTransaction.id, pendingTransaction.currencyCode);
 			await loadDashboard(false);
+			setChartRefreshKey((previous) => previous + 1);
 		} catch (confirmError) {
 			const message = resolveApiErrorMessage(confirmError, t, "home.errors.couldNotConfirmPending");
 			Alert.alert(t("home.errors.genericTitle"), message);
@@ -163,44 +148,43 @@ export default function HomeScreen() {
 		};
 	}, []);
 
+	const currencyCode = getUserBaseCurrencyCode(authUser);
+	const [cashFlow, setCashFlow] = useState<{
+		transactions: TransactionDTO[];
+		currencyCode: string;
+		refreshKey: number;
+		totals: MonthlyCashFlow | null;
+	} | null>(null);
+
+	useEffect(() => {
+		let cancelled = false;
+		calculateMonthlyCashFlow(transactionsData, currencyCode, getExchangeRateForCurrencies)
+			.then((totals) => {
+				if (!cancelled) setCashFlow({ transactions: transactionsData, currencyCode, refreshKey: chartRefreshKey, totals });
+			});
+		return () => { cancelled = true; };
+	}, [transactionsData, currencyCode, chartRefreshKey]);
+
 	const cashFlowMetrics = useMemo(() => {
-		const now = new Date();
-		let totalIncome = 0;
-		let totalExpenses = 0;
-
-		for (const transaction of transactionsData) {
-			if (!isDateInCurrentMonth(transaction.date, now)) {
-				continue;
-			}
-
-			const amount = Math.abs(Number(transaction.amount) || 0);
-
-			if (transaction.transactionType === 0) {
-				totalIncome += amount;
-			}
-
-			if (transaction.transactionType === 1) {
-				totalExpenses += amount;
-			}
-		}
-
-		const currencyCode = getUserBaseCurrencyCode(authUser);
-
+		const current = cashFlow?.transactions === transactionsData &&
+			cashFlow.currencyCode === currencyCode && cashFlow.refreshKey === chartRefreshKey;
+		const totals = current ? cashFlow.totals : null;
+		const placeholder = t(current ? "home.cashFlow.unavailable" : "home.cashFlow.loading");
 		return [
 			{
 				id: "income",
 				label: t("transactions.summary.monthlyIncome"),
-				amount: formatCurrencyAmount(totalIncome, currencyCode),
+				amount: totals ? formatCurrencyAmount(totals.totalIncome, currencyCode) : placeholder,
 				trend: "up" as const,
 			},
 			{
 				id: "expenses",
 				label: t("transactions.summary.monthlySpending"),
-				amount: formatCurrencyAmount(totalExpenses, currencyCode),
+				amount: totals ? formatCurrencyAmount(totals.totalExpenses, currencyCode) : placeholder,
 				trend: "down" as const,
 			},
 		];
-	}, [transactionsData, authUser, t]);
+	}, [cashFlow, transactionsData, currencyCode, chartRefreshKey, t]);
 
 	const pendingTransactions = useMemo(
 		() =>
@@ -239,7 +223,7 @@ export default function HomeScreen() {
 		};
 	}, [goalsData]);
 
-	const userDisplayName = `${authUser?.name ?? ""} ${authUser?.lastName ?? ""}`.trim() || dashboardData?.userName || "";
+	const userDisplayName = `${authUser?.name ?? ""} ${authUser?.lastName ?? ""}`.trim();
 
 	if (isLoading) {
 		return (
@@ -249,10 +233,10 @@ export default function HomeScreen() {
 		);
 	}
 
-	if (error || !dashboardData) {
+	if (error) {
 		return (
 			<View className="flex-1 items-center justify-center bg-app-bgPrimary px-6">
-				<Text className="text-center text-base text-app-textPrimary">{error || t("home.errors.noDashboardData")}</Text>
+				<Text className="text-center text-base text-app-textPrimary">{error}</Text>
 			</View>
 		);
 	}

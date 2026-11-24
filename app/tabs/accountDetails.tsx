@@ -2,7 +2,7 @@ import { APP_COLORS } from "../../constants/colors";
 import { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, Pressable, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useFocusEffect } from "@react-navigation/native";
+import { useFocusEffect } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { resolveApiErrorMessage } from "../../i18n/resolve-api-error-message";
 import { showErrorToast, showSuccessToast } from "../../components/shared/toast";

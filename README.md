@@ -43,7 +43,7 @@ With `EXPO_PUBLIC_API_BASE_URL`, services call these routes:
 
 - `POST /auth/login`
 - `POST /users/add`
-- `GET /dashboard`
+- `GET /reports/overview`
 - `GET /goals`
 - `GET /profile`
 - `GET /transactions`
@@ -71,3 +71,24 @@ The app uses `i18next` + `react-i18next` with Expo localization.
 ### Runtime switch
 
 The profile screen includes a simple language switch (Español / English), and language changes are persisted automatically.
+
+## Monthly cash flow
+
+The home screen converts current-month movements into the user's base currency
+before summing income and expenses. It uses current quotations, with one request
+per foreign currency per calculation. Same-currency movements use a factor of 1.
+Changing the base currency or refreshing the dashboard recalculates the totals.
+A failed or invalid quotation displays an unavailable state instead of a partial
+total or a 1:1 conversion. Stored transaction rates are not used here because
+older clients saved 1 for foreign currencies and the rate has no target currency.
+
+Run the conversion regression tests with `npm run test:cash-flow` on Node 22.18+
+or Node 24. These tests use mocked quotations and do not access the network.
+
+## Dashboard summary
+
+The dashboard summary uses `GET /reports/overview`; there is no `/dashboard`
+request or sample financial fallback. Report failures display an error and retry
+action. Empty periods remain empty, and a missing period never copies a different
+period's figures. The header uses the signed-in user's name and initials.
+Run `npm run test:dashboard` to validate report mapping and error propagation.

@@ -1,4 +1,8 @@
 export type ApiErrorCode =
+  | "InvalidCredentials"
+  | "INTERNAL_ERROR"
+  | "NetworkError"
+  | "UnknownError"
   | "Unknown"
   | "InsufficientBalance"
   | "GoalCompleted"

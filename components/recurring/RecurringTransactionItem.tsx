@@ -38,7 +38,7 @@ export function RecurringTransactionItem({ recurringTransaction, onPress }: Recu
       className="mb-3 flex-row items-center rounded-2xl bg-app-bgSecondary px-3 py-3"
     >
       <View className="mr-3 h-12 w-12 items-center justify-center rounded-full border border-app-border bg-app-surface">
-        <AppIcon name={recurringTransaction.icon} color={isExpense ? APP_COLORS.actionSecondary : APP_COLORS.actionPrimary} size={18} />
+        <AppIcon name={recurringTransaction.icon ?? "Repeat"} color={isExpense ? APP_COLORS.actionSecondary : APP_COLORS.actionPrimary} size={18} />
       </View>
 
       <View className="flex-1">
@@ -54,7 +54,7 @@ export function RecurringTransactionItem({ recurringTransaction, onPress }: Recu
       <View className="flex-row items-center">
         <View className="items-end mr-1">
           <Text className={`text-lg font-bold ${isExpense ? "text-app-danger" : "text-app-accentBlue"}`}>
-            {formatAmount(recurringTransaction.amount, recurringTransaction.currencyCode, recurringTransaction.transactionType)}
+            {formatAmount(recurringTransaction.amount, recurringTransaction.currencyCode ?? "USD", recurringTransaction.transactionType)}
           </Text>
           <Text className="text-[10px] font-semibold tracking-wide text-app-textSecondary">
             {recurringTransaction.currencyCode}

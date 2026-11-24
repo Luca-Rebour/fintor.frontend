@@ -100,7 +100,7 @@ export function CreateGoalModal({
   const [accountError, setAccountError] = useState("");
   const [isFormScrollEnabled, setIsFormScrollEnabled] = useState(true);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
-  const accountTriggerRef = useRef<View>(null);
+  const accountTriggerRef = useRef<React.ElementRef<typeof View>>(null);
   const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0, width: 0 });
 
   useEffect(() => {
