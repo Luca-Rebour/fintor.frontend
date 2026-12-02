@@ -103,10 +103,6 @@ export function AppThemeProvider({ children }: PropsWithChildren) {
     const root = document.documentElement;
     root.style.colorScheme = preference === "system" ? "" : scheme;
     root.style.backgroundColor = colors.surfacePrimary;
-    // Some iOS standalone windows paint an extra strip outside the layout
-    // viewport. Continue the active bottom surface there without changing the
-    // status-bar background at the top of the screen.
-    root.style.backgroundImage = `linear-gradient(to bottom, ${colors.surfacePrimary} 0 50%, var(--fintor-bottom-background, ${colors.surfacePrimary}) 50% 100%)`;
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", colors.surfacePrimary);
     for (const [name, value] of Object.entries(variables)) root.style.setProperty(name, value);
   }, [colors.surfacePrimary, preference, scheme, variables]);
