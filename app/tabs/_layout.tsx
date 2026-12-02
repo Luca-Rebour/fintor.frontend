@@ -1,8 +1,9 @@
 import { useAppTheme } from "../../components/shared/app-theme";
 import { Redirect, Tabs, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   Text,
   View,
@@ -28,6 +29,13 @@ export default function ProtectedTabsLayout() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isMoreMenuVisible, setIsMoreMenuVisible] = useState(false);
   const router = useRouter();
+
+  useLayoutEffect(() => {
+    if (Platform.OS !== "web" || !isAuthenticated) return;
+    const root = document.documentElement;
+    root.style.setProperty("--fintor-bottom-background", themeColors.surfaceCard);
+    return () => { root.style.removeProperty("--fintor-bottom-background"); };
+  }, [isAuthenticated, themeColors.surfaceCard]);
 
   useEffect(() => {
     let active = true;
