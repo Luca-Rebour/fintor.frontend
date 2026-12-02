@@ -13,7 +13,7 @@ export function BottomActionMenu({ visible, title, onClose, dismissible = true, 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    dialog.setAttribute("closedby", dismissible ? "any" : "none");
+    dialog.setAttribute("closedby", dismissible ? "closerequest" : "none");
     if (visible && !dialog.open) dialog.showModal();
     if (!visible && dialog.open) dialog.close();
   }, [visible, dismissible]);
@@ -33,10 +33,17 @@ export function BottomActionMenu({ visible, title, onClose, dismissible = true, 
         if (visible && !event.currentTarget.open) onClose();
       }}
       onPointerDown={({ currentTarget, clientX, clientY }) => {
-        pressedOutside.current = dismissible && !("closedBy" in HTMLDialogElement.prototype) && isOutside(currentTarget, clientX, clientY);
+        pressedOutside.current = dismissible && isOutside(currentTarget, clientX, clientY);
       }}
-      onPointerUp={({ currentTarget, clientX, clientY }) => {
-        if (dismissible && pressedOutside.current && isOutside(currentTarget, clientX, clientY)) currentTarget.close();
+      onClick={(event) => {
+        const outside = isOutside(event.currentTarget, event.clientX, event.clientY);
+        if (outside) {
+          // Keep the dialog modal until the click is consumed; closing on pointerup
+          // lets the following click activate the account or button underneath.
+          event.preventDefault();
+          event.stopPropagation();
+          if (dismissible && pressedOutside.current) event.currentTarget.close();
+        }
         pressedOutside.current = false;
       }}
       onPointerCancel={() => { pressedOutside.current = false; }}

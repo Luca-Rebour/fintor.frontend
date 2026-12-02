@@ -9,7 +9,10 @@
     "web": "expo start --web",
     "test:auth": "node --test tests/auth-session.test.mjs",
     "test:cash-flow": "node --experimental-strip-types --test tests/monthly-cash-flow.test.mjs",
-    "test:dashboard": "node --test tests/dashboard.test.mjs"
+    "test:dashboard": "node --test tests/dashboard.test.mjs",
+    "test:transaction-delete": "node --test tests/transaction-delete.test.mjs",
+    "test:recurring-currency": "node --test tests/recurring-currency.test.mjs",
+    "build:web:production": "node scripts/export-production-web.mjs"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",

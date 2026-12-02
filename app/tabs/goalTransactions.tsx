@@ -9,6 +9,8 @@ import { AppIcon } from "../../components/shared/AppIcon";
 import { BottomActionMenu } from "../../components/shared/BottomActionMenu";
 import { useAppTheme } from "../../components/shared/app-theme";
 import { TransactionListItem } from "../../components/transactions/TransactionListItem";
+import { AppRefreshControl } from "../../components/shared/AppRefreshControl";
+import { usePullToRefresh } from "../../components/shared/usePullToRefresh";
 import { deleteGoal, getGoal, getGoalTransactionsData } from "../../services/goals.service";
 import { getTransactionsData } from "../../services/transactions.service";
 import type { GoalModel } from "../../types/models/goal.model";
@@ -32,6 +34,13 @@ export default function GoalTransactionsScreen() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const deleting = useRef(false);
+  const refresh = usePullToRefresh(async () => {
+    if (!goalId) return;
+    const [details, movements] = await Promise.all([getGoal(goalId), getGoalTransactionsData(goalId)]);
+    setGoal(details);
+    setTransactions(movements);
+    setError("");
+  });
 
   useFocusEffect(useCallback(() => {
     if (!goalId) {
@@ -93,6 +102,8 @@ export default function GoalTransactionsScreen() {
         </View>
       ) : (
         <FlatList
+          alwaysBounceVertical
+          refreshControl={<AppRefreshControl {...refresh} />}
           data={transactions}
           keyExtractor={(item) => item.id}
           contentContainerStyle={{ paddingBottom: 24, gap: 10 }}

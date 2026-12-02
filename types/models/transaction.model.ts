@@ -4,6 +4,11 @@ export type TransactionModel = {
   id: string;
   date: string;
   amount: number;
+  originalAmount?: number | null;
+  originalCurrencyCode?: string | null;
+  conversionRate?: number | null;
+  conversionRateDate?: string | null;
+  conversionSource?: string | null;
   description: string;
   categoryName: string;
   transactionType: TransactionTypeModel;

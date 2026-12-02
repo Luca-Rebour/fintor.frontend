@@ -1,7 +1,8 @@
 import { useAppTheme } from "../shared/app-theme";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View, KeyboardAvoidingView, Platform } from "react-native";
-import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { Frequency } from "../../types/enums/frequency";
 import { TransactionType } from "../../types/enums/transactionType";
@@ -9,6 +10,9 @@ import { CreateRecurringTransactionInput } from "../../types/recurring";
 import { AccountOptionModel as AccountOption } from "../../types/models/account.model";
 import { CategoryOptionModel as CategoryOption } from "../../types/models/category.model";
 import { AppBottomSheetModal } from "../shared/AppBottomSheetModal";
+import { getCurrencyOptionsSnapshot, loadCurrencyOptions, subscribeToCurrencyOptions } from "../../services/currencies.service";
+import { CalendarDateInput } from "../shared/CalendarDateInput";
+import { toCalendarDate } from "../shared/calendar-date";
 
 type GoalOption = {
   value: string;
@@ -60,24 +64,6 @@ function InputField(props: {
   );
 }
 
-function formatDateForForm(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-}
-
-function resolveDateFromForm(value: string): Date {
-  const parsedDate = new Date(`${value}T00:00:00`);
-
-  if (!value || Number.isNaN(parsedDate.getTime())) {
-    return new Date();
-  }
-
-  return parsedDate;
-}
-
 export function RecurringAdminFormModal({
   visible,
   mode,
@@ -90,11 +76,20 @@ export function RecurringAdminFormModal({
   onChange,
   onSubmit,
 }: RecurringAdminFormModalProps) {
-  const { scheme } = useAppTheme();
+  const insets = useSafeAreaInsets();
   const { t } = useTranslation();
-  const [activeDateField, setActiveDateField] = useState<"startDate" | "endDate" | null>(null);
-  const [draftDate, setDraftDate] = useState(new Date());
   const [amountInput, setAmountInput] = useState("");
+  const [currencies, setCurrencies] = useState(getCurrencyOptionsSnapshot);
+  const [currencySearch, setCurrencySearch] = useState("");
+  const [isCurrencyPickerOpen, setIsCurrencyPickerOpen] = useState(false);
+  const accountCurrency = accountOptions.find((account) => account.value === form.accountId)?.currencyCode || "USD";
+  const selectedCurrency = form.currencyCode || accountCurrency;
+
+  useEffect(() => subscribeToCurrencyOptions(setCurrencies), []);
+  useEffect(() => {
+    if (visible) void loadCurrencyOptions();
+    else { setIsCurrencyPickerOpen(false); setCurrencySearch(""); }
+  }, [visible]);
 
   function toSafeAmountString(value: unknown): string {
     if (typeof value === "number") {
@@ -144,61 +139,10 @@ export function RecurringAdminFormModal({
     }
   }
 
-  useEffect(() => {
-    if (!visible) {
-      setActiveDateField(null);
-    }
-  }, [visible]);
-
-  function applySelectedDate(nextDate: Date) {
-    if (!activeDateField) {
-      return;
-    }
-
-    const formattedDate = formatDateForForm(nextDate);
-
-    if (activeDateField === "startDate") {
-      onChange({ ...form, startDate: formattedDate });
-      return;
-    }
-
-    onChange({ ...form, endDate: formattedDate });
-  }
-
-  function openDatePicker(field: "startDate" | "endDate") {
-    const currentValue = field === "startDate" ? form.startDate : form.endDate;
-    setDraftDate(resolveDateFromForm(currentValue));
-    setActiveDateField(field);
-  }
-
-  function handleDateChange(event: DateTimePickerEvent, selectedDate?: Date) {
-    if (event.type === "dismissed") {
-      if (Platform.OS !== "ios") {
-        setActiveDateField(null);
-      }
-      return;
-    }
-
-    if (!selectedDate) {
-      return;
-    }
-
-    if (Platform.OS === "ios") {
-      setDraftDate(selectedDate);
-      return;
-    }
-
-    applySelectedDate(selectedDate);
-    setActiveDateField(null);
-  }
-
   return (
     <AppBottomSheetModal visible={visible} onClose={onClose} snapPoints={["88%"]} debugName="RecurringAdminFormModal">
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-          keyboardVerticalOffset={Platform.OS === "ios" ? 24 : 0}
-        >
-          <View className="h-full max-h-[88%] rounded-t-3xl border border-app-border bg-app-bgPrimary p-4">
+        <View style={{ flex: 1, minHeight: 0 }}>
+          <View style={{ flex: 1, minHeight: 0, paddingBottom: Math.max(insets.bottom, 16) }} className="rounded-t-3xl border border-app-border bg-app-bgPrimary p-4">
             <View className="mb-4 flex-row items-center justify-between">
               <Text className="text-lg font-bold text-app-textPrimary">
                 {mode === "create" ? t("recurringAdmin.form.createTitle") : t("recurringAdmin.form.editTitle")}
@@ -208,9 +152,10 @@ export function RecurringAdminFormModal({
               </Pressable>
             </View>
 
-            <ScrollView
+            <BottomSheetScrollView
+              style={{ flex: 1, minHeight: 0 }}
               showsVerticalScrollIndicator={false}
-              contentContainerClassName="pb-4"
+              contentContainerStyle={{ paddingBottom: 16 }}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
             >
@@ -238,6 +183,34 @@ export function RecurringAdminFormModal({
                 placeholder={t("recurringAdmin.form.placeholders.amount")}
                 keyboardType="decimal-pad"
               />
+            </View>
+
+            <View className="mt-4">
+              <FieldLabel>{t("recurring.payment.currency")}</FieldLabel>
+              <Pressable accessibilityRole="button" accessibilityState={{ expanded: isCurrencyPickerOpen }}
+                disabled={isSubmitting} onPress={() => setIsCurrencyPickerOpen(!isCurrencyPickerOpen)}
+                className="min-h-12 justify-center rounded-xl border border-app-border bg-app-bgSecondary px-3 py-3">
+                <Text className="text-app-textPrimary">{selectedCurrency}</Text>
+              </Pressable>
+              <Text className="mt-2 text-xs text-app-textSecondary">{t("recurring.payment.currencyHint")}</Text>
+              {isCurrencyPickerOpen ? (
+                <View className="mt-2 gap-1">
+                  <TextInput accessibilityLabel={t("transactions.placeholders.searchCurrency")}
+                    placeholder={t("transactions.placeholders.searchCurrency")} value={currencySearch} onChangeText={setCurrencySearch}
+                    className="min-h-11 rounded-xl border border-app-border px-3 text-app-textPrimary" />
+                  <ScrollView style={{ maxHeight: 220 }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                    {[...new Map([{ code: accountCurrency, name: accountCurrency }, ...currencies].map((currency) => [currency.code, currency])).values()]
+                      .filter(({ code, name }) => /^[A-Z]{3}$/.test(code) && `${code} ${name}`.toLowerCase().includes(currencySearch.trim().toLowerCase()))
+                      .map(({ code, name }) => (
+                        <Pressable key={code} accessibilityRole="button" disabled={isSubmitting}
+                          onPress={() => { onChange({ ...form, currencyCode: code }); setIsCurrencyPickerOpen(false); }}
+                          className="min-h-11 justify-center border-b border-app-border px-3 py-2">
+                          <Text className="text-app-textPrimary">{code} — {name}</Text>
+                        </Pressable>
+                      ))}
+                  </ScrollView>
+                </View>
+              ) : null}
             </View>
 
             <View className="mt-4 flex-row gap-3">
@@ -366,28 +339,24 @@ export function RecurringAdminFormModal({
 
             <View className="mt-4">
               <FieldLabel>{t("recurringAdmin.form.fields.startDate")}</FieldLabel>
-              <Pressable
-                onPress={() => openDatePicker("startDate")}
-                className="rounded-xl border border-app-border bg-app-bgSecondary px-3 py-3"
-              >
-                <Text className={`text-base ${form.startDate ? "text-app-textPrimary" : "text-app-textMuted"}`}>
-                  {form.startDate || t("recurringAdmin.form.placeholders.selectStartDate")}
-                </Text>
-              </Pressable>
+              <CalendarDateInput label={t("recurringAdmin.form.fields.startDate")} value={form.startDate}
+                disabled={isSubmitting} onChange={(startDate) => onChange({ ...form, startDate })} />
             </View>
 
             <View className="mt-4">
-              <FieldLabel>{t("recurringAdmin.form.fields.endDate")}</FieldLabel>
-              <Pressable
-                onPress={() => openDatePicker("endDate")}
-                className="rounded-xl border border-app-border bg-app-bgSecondary px-3 py-3"
-              >
-                <Text className={`text-base ${form.endDate ? "text-app-textPrimary" : "text-app-textMuted"}`}>
-                  {form.endDate || t("recurringAdmin.form.placeholders.selectEndDate")}
-                </Text>
+              <FieldLabel>{t("recurringAdmin.form.optionalEndDate")}</FieldLabel>
+              {form.endDate ? (
+                <CalendarDateInput label={t("recurringAdmin.form.fields.endDate")} value={form.endDate}
+                  minimum={form.startDate || undefined} disabled={isSubmitting}
+                  onChange={(endDate) => onChange({ ...form, endDate })} />
+              ) : <Text className="text-sm text-app-textSecondary">{t("recurringAdmin.form.noEndDate")}</Text>}
+              <Pressable accessibilityRole="button" disabled={isSubmitting}
+                onPress={() => onChange({ ...form, endDate: form.endDate ? "" : form.startDate || toCalendarDate(new Date()) })}
+                className="mt-2 min-h-11 justify-center rounded-xl border border-app-border px-3 py-2">
+                <Text className="text-sm font-semibold text-app-primary">{t(form.endDate ? "recurringAdmin.form.removeEndDate" : "recurringAdmin.form.addEndDate")}</Text>
               </Pressable>
             </View>
-            </ScrollView>
+            </BottomSheetScrollView>
 
             <View className="mt-2 flex-row gap-3">
               <Pressable
@@ -410,43 +379,7 @@ export function RecurringAdminFormModal({
             </View>
           </View>
 
-          {activeDateField && Platform.OS !== "ios" ? (
-            <DateTimePicker
-              value={resolveDateFromForm(activeDateField === "startDate" ? form.startDate : form.endDate)}
-              mode="date"
-              display="default"
-              onChange={handleDateChange}
-            />
-          ) : null}
-        </KeyboardAvoidingView>
-
-        {activeDateField && Platform.OS === "ios" ? (
-          <AppBottomSheetModal visible={!!activeDateField} onClose={() => setActiveDateField(null)} snapPoints={["40%"]} debugName="RecurringAdminFormModal:IOSDatePicker">
-            <View className="rounded-t-3xl border border-app-border bg-app-bgPrimary px-4 pb-6 pt-3">
-              <View className="mb-2 flex-row items-center justify-between">
-                <Pressable onPress={() => setActiveDateField(null)} className="px-2 py-2">
-                  <Text className="text-sm font-semibold text-app-textSecondary">{t("common.cancel")}</Text>
-                </Pressable>
-
-                <Text className="text-sm font-semibold text-app-textPrimary">
-                  {activeDateField === "startDate" ? t("recurringAdmin.form.iosDatePicker.startDate") : t("recurringAdmin.form.iosDatePicker.endDate")}
-                </Text>
-
-                <Pressable
-                  onPress={() => {
-                    applySelectedDate(draftDate);
-                    setActiveDateField(null);
-                  }}
-                  className="px-2 py-2"
-                >
-                  <Text className="text-sm font-semibold text-app-accentBlue">{t("common.done")}</Text>
-                </Pressable>
-              </View>
-
-              <DateTimePicker value={draftDate} mode="date" display="spinner" themeVariant={scheme} onChange={handleDateChange} />
-            </View>
-          </AppBottomSheetModal>
-        ) : null}
+        </View>
     </AppBottomSheetModal>
   );
 }

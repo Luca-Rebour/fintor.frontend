@@ -11,6 +11,7 @@ import {
   mapTransactionDtoToModel,
 } from "../mappers/transaction.mapper";
 import { apiDelete, apiGet, apiPost } from "./api.client";
+import { invalidateGoalsCache } from "./goals.service";
 
 type TransactionsObserver = (transactions: TransactionDTO[]) => void;
 type ExpenseCreatedObserver = () => void;
@@ -97,6 +98,7 @@ export async function addNewTransaction(
     );
 
     const createdTransaction = mapTransactionDtoToModel(response);
+    invalidateGoalsCache();
     updateTransactionsStore([createdTransaction, ...transactionsStore]);
 
     if (transaction.transactionType === 1) {
@@ -118,6 +120,7 @@ export async function deleteTransactionById(transactionId: string): Promise<void
 
   try {
     await apiDelete<unknown>(`/transactions/${encodeURIComponent(normalizedId)}`);
+    invalidateGoalsCache();
 
     updateTransactionsStore(
       transactionsStore.filter((transaction) => transaction.id !== normalizedId),

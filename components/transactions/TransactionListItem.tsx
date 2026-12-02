@@ -59,6 +59,17 @@ function TransactionExpandedDetails({
   return (
     <View className="px-4 pb-4 pt-2 border-t border-app-border">
       <View className="rounded-xl p-3">
+        {transaction.originalAmount != null && transaction.originalCurrencyCode && transaction.conversionRate != null ? (
+          <View className="mb-3 gap-1">
+            <Text className="text-sm text-app-textPrimary">{t("recurring.payment.history", {
+              amount: transaction.originalAmount, currency: transaction.originalCurrencyCode, rate: transaction.conversionRate,
+            })}</Text>
+            <Text className="text-xs text-app-textSecondary">{t("recurring.payment.historyQuote", {
+              source: t(transaction.conversionSource === "manual" ? "recurring.payment.manual" : "recurring.payment.reference"),
+              date: transaction.conversionRateDate || "",
+            })}</Text>
+          </View>
+        ) : null}
         <View className="flex-row items-start justify-between">
           <View className="flex-1 pr-3">
             <Text className="text-[11px] uppercase tracking-wide text-app-textSecondary">
@@ -70,6 +81,8 @@ function TransactionExpandedDetails({
           </View>
 
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("transactions.delete.title")}
             onPress={() => onDeleteRequest?.(transaction.id)}
             className="h-9 w-9 items-center justify-center rounded-lg border border-red-500/40 bg-red-500/10"
           >

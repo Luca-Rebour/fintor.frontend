@@ -1,14 +1,15 @@
 import { useAppTheme } from "../../components/shared/app-theme";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Pressable,
   Text,
   View,
 } from "react-native";
 import { useTranslation } from "react-i18next";
+import { AppRefreshControl } from "../../components/shared/AppRefreshControl";
+import { BottomActionMenu } from "../../components/shared/BottomActionMenu";
 import { AppIcon } from "../../components/shared/AppIcon";
 import { showErrorToast, showSuccessToast } from "../../components/shared/toast";
 import { CreateCategoryModal } from "../../components/transactions/CreateCategoryModal";
@@ -67,6 +68,11 @@ export default function CategoriesScreen() {
   const [categories, setCategories] = useState<CategoryModel[]>([]);
   const [isCreateCategoryModalVisible, setIsCreateCategoryModalVisible] = useState(false);
   const [authUser, setAuthUser] = useState<User | null>(getAuthUserSnapshot());
+
+  const [categoryToDelete, setCategoryToDelete] = useState<CategoryModel | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const deletionInProgress = useRef(false);
 
   const baseCurrencyCode = getUserBaseCurrencyCode(authUser);
 
@@ -145,27 +151,32 @@ export default function CategoriesScreen() {
   }
 
   function handleRequestDeleteCategory(category: CategoryModel) {
-    Alert.alert(
-      t("categories.delete.title"),
-      t("categories.delete.message", { name: category.label }),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("categories.delete.confirm"),
-          style: "destructive",
-          onPress: async () => {
-            try {
-              await deleteCategoryById(category.id);
-              await loadCategories(false);
-              showSuccessToast(t("categories.success.categoryDeletedTitle"), t("categories.success.categoryDeletedMessage"));
-            } catch (deleteError) {
-              const message = resolveApiErrorMessage(deleteError, t, "categories.errors.deleteFailed");
-              showErrorToast(t("categories.errors.genericTitle"), message);
-            }
-          },
-        },
-      ],
-    );
+    if (deletionInProgress.current || isProtectedCategory(category.label)) return;
+    setDeleteError("");
+    setCategoryToDelete(category);
+  }
+
+  function closeDeleteConfirmation() {
+    if (!deletionInProgress.current) setCategoryToDelete(null);
+  }
+
+  async function handleConfirmDeleteCategory() {
+    if (!categoryToDelete || deletionInProgress.current) return;
+    deletionInProgress.current = true;
+    setIsDeleting(true);
+    setDeleteError("");
+    try {
+      await deleteCategoryById(categoryToDelete.id);
+      setCategories((previous) => previous.filter((category) => category.id !== categoryToDelete.id));
+      setCategoryToDelete(null);
+      showSuccessToast(t("categories.success.categoryDeletedTitle"), t("categories.success.categoryDeletedMessage"));
+      await loadCategories(false);
+    } catch (deleteError) {
+      setDeleteError(resolveApiErrorMessage(deleteError, t, "categories.errors.deleteFailed"));
+    } finally {
+      deletionInProgress.current = false;
+      setIsDeleting(false);
+    }
   }
 
   if (isLoading) {
@@ -208,8 +219,8 @@ export default function CategoriesScreen() {
       <FlatList
         data={categoriesWithTotals}
         keyExtractor={(item) => item.id}
-        refreshing={isRefreshing}
-        onRefresh={handleRefresh}
+        alwaysBounceVertical
+        refreshControl={<AppRefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />}
         contentContainerStyle={{ padding: 16, paddingBottom: 40, flexGrow: 1 }}
         ListEmptyComponent={
           <View className="flex-1 items-center justify-center rounded-2xl border border-app-border bg-app-bgSecondary p-6">
@@ -245,6 +256,27 @@ export default function CategoriesScreen() {
           </View>
         )}
       />
+
+      {categoryToDelete ? (
+        <BottomActionMenu visible title={t("categories.delete.title")} dismissible={!isDeleting} onClose={closeDeleteConfirmation}>
+          <View className="gap-4 px-5 py-4">
+            <Text className="text-sm text-app-textPrimary">{t("categories.delete.message", { name: categoryToDelete.label })}</Text>
+            {deleteError ? <Text accessibilityRole="alert" className="text-sm text-app-danger">{deleteError}</Text> : null}
+            <View className="flex-row gap-2">
+              <Pressable accessibilityRole="button" disabled={isDeleting} onPress={closeDeleteConfirmation}
+                className="min-h-11 flex-1 items-center justify-center rounded-xl border border-app-border px-3 py-2">
+                <Text className="font-semibold text-app-textPrimary">{t("common.cancel")}</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityState={{ disabled: isDeleting, busy: isDeleting }}
+                disabled={isDeleting} onPress={handleConfirmDeleteCategory}
+                className="min-h-11 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-app-dangerFill px-3 py-2 disabled:opacity-50">
+                {isDeleting ? <ActivityIndicator size="small" color="#FFFFFF" /> : null}
+                <Text className="font-semibold text-white">{t("categories.delete.confirm")}</Text>
+              </Pressable>
+            </View>
+          </View>
+        </BottomActionMenu>
+      ) : null}
 
       <CreateCategoryModal
         visible={isCreateCategoryModalVisible}

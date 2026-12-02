@@ -1,6 +1,7 @@
 import { useAppTheme } from "../../components/shared/app-theme";
-import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Pressable, ScrollView, Text, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, View } from "react-native";
+import { AppRefreshControl } from "../../components/shared/AppRefreshControl";
 import { useTranslation } from "react-i18next";
 import { AppIcon } from "../../components/shared/AppIcon";
 import {
@@ -33,6 +34,7 @@ import { CreateCategoryModal } from "../../components/transactions/CreateCategor
 import { TransactionListItem } from "../../components/transactions/TransactionListItem";
 import { TransactionSummaryCards } from "../../components/transactions/TransactionSummaryCards";
 import { AppBottomSheetModal } from "../../components/shared/AppBottomSheetModal";
+import { BottomActionMenu } from "../../components/shared/BottomActionMenu";
 import { showErrorToast, showSuccessToast } from "../../components/shared/toast";
 import { resolveApiErrorMessage } from "../../i18n/resolve-api-error-message";
 
@@ -118,6 +120,10 @@ export default function TransactionsScreen() {
   const [isCreateCategoryModalVisible, setIsCreateCategoryModalVisible] =
     useState(false);
   const [isItemSwipeActive, setIsItemSwipeActive] = useState(false);
+  const [transactionIdToDelete, setTransactionIdToDelete] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const deletionInProgress = useRef(false);
   const [authUser, setAuthUser] = useState<User | null>(getAuthUserSnapshot());
   const [baseToUsdRate, setBaseToUsdRate] = useState<number | null>(null);
 
@@ -470,26 +476,32 @@ export default function TransactionsScreen() {
   }
 
   function handleRequestDeleteTransaction(transactionId: string) {
-    Alert.alert(
-      t("transactions.delete.title"),
-      t("transactions.delete.message"),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("transactions.delete.confirm"),
-          style: "destructive",
-          onPress: async () => {
-            try {
-              await deleteTransactionById(transactionId);
-              showSuccessToast(t("transactions.success.transactionDeletedTitle"), t("transactions.success.transactionDeletedMessage"));
-            } catch (deleteError) {
-              const message = resolveApiErrorMessage(deleteError, t, "transactions.errors.deleteTransactionFailed");
-              showErrorToast(t("transactions.errors.genericTitle"), message);
-            }
-          },
-        },
-      ],
-    );
+    if (deletionInProgress.current) return;
+    setDeleteError("");
+    setTransactionIdToDelete(transactionId);
+  }
+
+  function closeDeleteConfirmation() {
+    if (!deletionInProgress.current) setTransactionIdToDelete(null);
+  }
+
+  async function handleConfirmDeleteTransaction() {
+    if (!transactionIdToDelete || deletionInProgress.current) return;
+
+    deletionInProgress.current = true;
+    setIsDeleting(true);
+    setDeleteError("");
+    try {
+      await deleteTransactionById(transactionIdToDelete);
+      setExpandedTransactionId((previous) => previous === transactionIdToDelete ? null : previous);
+      setTransactionIdToDelete(null);
+      showSuccessToast(t("transactions.success.transactionDeletedTitle"), t("transactions.success.transactionDeletedMessage"));
+    } catch (error) {
+      setDeleteError(resolveApiErrorMessage(error, t, "transactions.errors.deleteTransactionFailed"));
+    } finally {
+      deletionInProgress.current = false;
+      setIsDeleting(false);
+    }
   }
 
   function calculateMonthlySummary(transactions: TransactionDTO[]) {
@@ -522,8 +534,8 @@ export default function TransactionsScreen() {
     <View className="flex-1 bg-app-bgPrimary">
       <FlatList
         data={!isLoading && !error ? transactionRows : []}
-        refreshing={isRefreshing}
-        onRefresh={handleRefresh}
+        alwaysBounceVertical
+        refreshControl={<AppRefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />}
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}
         scrollEnabled={!isItemSwipeActive}
@@ -666,6 +678,40 @@ export default function TransactionsScreen() {
           );
         }}
       />
+
+      {transactionIdToDelete !== null ? (
+        <BottomActionMenu
+          visible
+          title={t("transactions.delete.title")}
+          dismissible={!isDeleting}
+          onClose={closeDeleteConfirmation}
+        >
+          <View className="gap-4 px-5 py-4">
+            <Text className="text-sm text-app-textPrimary">{t("transactions.delete.message")}</Text>
+            {deleteError ? <Text accessibilityRole="alert" className="text-sm text-app-danger">{deleteError}</Text> : null}
+            <View className="flex-row gap-2">
+              <Pressable
+                accessibilityRole="button"
+                disabled={isDeleting}
+                onPress={closeDeleteConfirmation}
+                className="min-h-11 flex-1 items-center justify-center rounded-xl border border-app-border px-3 py-2"
+              >
+                <Text className="font-semibold text-app-textPrimary">{t("common.cancel")}</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: isDeleting, busy: isDeleting }}
+                disabled={isDeleting}
+                onPress={handleConfirmDeleteTransaction}
+                className="min-h-11 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-app-dangerFill px-3 py-2 disabled:opacity-50"
+              >
+                {isDeleting ? <ActivityIndicator size="small" color="#FFFFFF" /> : null}
+                <Text className="font-semibold text-white">{t("transactions.delete.confirm")}</Text>
+              </Pressable>
+            </View>
+          </View>
+        </BottomActionMenu>
+      ) : null}
 
       <TransactionActionButtons
         onAddExpense={() => setIsCreateExpenseModalVisible(true)}

@@ -1,6 +1,7 @@
 import { useAppTheme } from "../../components/shared/app-theme";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { AppRefreshControl } from "../../components/shared/AppRefreshControl";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 
@@ -46,7 +47,8 @@ const DEFAULT_FORM: CreateRecurringTransactionInput = {
   frequency: Frequency.Monthly,
 };
 
-function toDateInputValue(value: string): string {
+function toDateInputValue(value: string | null | undefined): string {
+  if (!value) return "";
   const parsed = new Date(value);
 
   if (Number.isNaN(parsed.getTime())) {
@@ -65,6 +67,7 @@ function toFormState(transaction: RecurringTransactionApiDTO): CreateRecurringTr
 
   return {
     name: transaction.name || "",
+    currencyCode: transaction.currencyCode || "",
     description: transaction.description || "",
     amount: Math.abs(Number(transaction.amount) || 0),
     accountId: maybeTransactionWithIds.accountId || "",
@@ -79,6 +82,7 @@ function toFormState(transaction: RecurringTransactionApiDTO): CreateRecurringTr
 
 function toUpsertPayload(form: CreateRecurringTransactionInput): CreateRecurringTransactionInput {
   return {
+    currencyCode: form.currencyCode,
     name: form.name,
     description: form.description,
     amount: form.amount,
@@ -294,10 +298,11 @@ export default function RecurringAdminScreen() {
       />
 
       <ScrollView
+        alwaysBounceVertical
         showsVerticalScrollIndicator={false}
         contentContainerClassName="px-4 pb-8"
         refreshControl={
-          <RefreshControl
+          <AppRefreshControl
             refreshing={isRefreshing}
             onRefresh={handleRefresh}
             tintColor={themeColors.actionPrimary}

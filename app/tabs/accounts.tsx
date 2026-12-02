@@ -1,6 +1,7 @@
 import { useAppTheme } from "../../components/shared/app-theme";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, Text, View } from "react-native";
+import { AppRefreshControl } from "../../components/shared/AppRefreshControl";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { showSuccessToast } from "../../components/shared/toast";
@@ -118,8 +119,8 @@ export default function AccountsScreen() {
           data={decoratedAccounts}
           keyExtractor={(item) => item.value}
           showsVerticalScrollIndicator={false}
-          refreshing={isRefreshing}
-          onRefresh={handleRefresh}
+          alwaysBounceVertical
+          refreshControl={<AppRefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />}
           contentContainerStyle={{ paddingBottom: 24 }}
           ListHeaderComponent={
             <>

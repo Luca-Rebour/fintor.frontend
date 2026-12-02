@@ -5,7 +5,6 @@ import {
 	Alert,
 	Platform,
 	Pressable,
-	RefreshControl,
 	ScrollView,
 	Text,
 	View,
@@ -13,6 +12,7 @@ import {
 import { useRouter } from "expo-router";
 import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import { useTranslation } from "react-i18next";
+import { AppRefreshControl } from "../../components/shared/AppRefreshControl";
 
 import { AddRecurringTransactionCard } from "../../components/recurring/AddRecurringTransactionCard";
 import { PendingApprovalCard } from "../../components/recurring/PendingApprovalCard";
@@ -327,10 +327,11 @@ export default function RecurringTransactionsScreen() {
 			/>
 
 			<ScrollView
+				alwaysBounceVertical
 				showsVerticalScrollIndicator={false}
 				contentContainerClassName="px-4 pb-6"
 				refreshControl={
-					<RefreshControl
+					<AppRefreshControl
 						refreshing={isRefreshing}
 						onRefresh={handleRefresh}
 						tintColor={themeColors.actionPrimary}

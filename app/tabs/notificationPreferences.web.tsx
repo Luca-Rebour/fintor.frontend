@@ -3,6 +3,9 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { ScreenHeading } from "../../components/shared/ScreenHeading";
+import { AppRefreshControl } from "../../components/shared/AppRefreshControl";
+import { usePullToRefresh } from "../../components/shared/usePullToRefresh";
+import { DailyReminderSettings } from "../../components/shared/DailyReminderSettings";
 import { disableWebPush, enableWebPush, prepareWebPush, sendWebPushTest, webPushAvailability } from "../../services/web-push.service";
 
 export default function WebNotificationPreferences() {
@@ -15,6 +18,14 @@ export default function WebNotificationPreferences() {
   const [setupFailed, setSetupFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [message, setMessage] = useState("");
+  const refresh = usePullToRefresh(async () => {
+    if (availability !== "available" || busy) return;
+    const current = await prepareWebPush();
+    setSetup(current);
+    setEnabled(current.enabled);
+    setSetupFailed(false);
+    setMessage("");
+  });
 
   useEffect(() => {
     if (availability !== "available") return;
@@ -56,11 +67,12 @@ export default function WebNotificationPreferences() {
   }
 
   return (
-    <ScrollView className="flex-1 bg-app-bgPrimary" contentContainerClassName="mx-auto w-full max-w-2xl px-4 pb-8 pt-4">
+    <ScrollView alwaysBounceVertical refreshControl={<AppRefreshControl {...refresh} />} className="flex-1 bg-app-bgPrimary" contentContainerClassName="mx-auto w-full max-w-2xl px-4 pb-8 pt-4">
       <Pressable accessibilityRole="button" onPress={() => router.replace("/tabs/profile")} className="mb-2 min-h-11 justify-center self-start">
         <Text className="font-semibold text-app-primary">{t("navigation.back")}</Text>
       </Pressable>
       <ScreenHeading title={t("notifications.title")} />
+      <DailyReminderSettings />
       <View className="gap-3 rounded-2xl border border-app-border bg-app-card p-4">
         <Text className="font-semibold text-app-textPrimary">{t("notifications.features.recurring.label")}</Text>
         <Text className="text-sm text-app-textSecondary">{t("notifications.web.recurring")}</Text>

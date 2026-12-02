@@ -2,6 +2,7 @@ import { apiDelete, apiGet, apiPost, apiPut } from "./api.client";
 import { getAuthUserSnapshot, loadAuthenticatedUser } from "./auth.service";
 import { getExchangeRateForCurrencies } from "./currencies.service";
 import { getTransactionsData } from "./transactions.service";
+import { invalidateGoalsCache } from "./goals.service";
 import {
   CreateRecurringTransactionInput,
   RecurringPendingApprovalApiDTO,
@@ -100,13 +101,14 @@ function toApiUpsertPayload(input: CreateRecurringTransactionInput): CreateRecur
   }
 
   return {
+    currencyCode: input.currencyCode?.trim().toUpperCase() || undefined,
     name: normalizedName,
     amount: normalizedAmount,
     description: normalizedDescription,
     transactionType: input.transactionType,
     frequency: input.frequency,
     startDate: toApiDateString(input.startDate),
-    endDate: toApiDateString(input.endDate),
+    endDate: input.endDate?.trim() ? toApiDateString(input.endDate) : null,
     accountId: accountId,
     categoryId: input.categoryId,
     goalId: input.goalId ? String(input.goalId).trim() : null,
@@ -199,6 +201,21 @@ export async function confirmPendingRecurringApproval(
 
   const dateQuery = transactionDate ? `?transactionDate=${encodeURIComponent(transactionDate)}` : "";
   await apiPost<unknown>(`${RECURRING_PENDING_ACTIONS_PATH}/${encodedId}/approve${dateQuery}`, exchangeRate ?? null);
+  invalidateGoalsCache();
+  removeHandledApproval(approvalId);
+  void getTransactionsData();
+}
+
+export async function quotePendingRecurringApproval(
+  approvalId: string,
+  overrides: import("../types/recurring").PaymentQuoteOverrides = {},
+): Promise<import("../types/recurring").PaymentQuote> {
+  return apiPost(`${RECURRING_PENDING_ACTIONS_PATH}/${ensurePendingApprovalId(approvalId)}/quote`, overrides);
+}
+
+export async function confirmPendingRecurringPayment(approvalId: string, quoteId: string, transactionDate?: string): Promise<void> {
+  await apiPost(`${RECURRING_PENDING_ACTIONS_PATH}/${ensurePendingApprovalId(approvalId)}/approve-payment`, { quoteId, transactionDate });
+  invalidateGoalsCache();
   removeHandledApproval(approvalId);
   void getTransactionsData();
 }

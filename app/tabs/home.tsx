@@ -1,7 +1,8 @@
 import { useAppTheme } from "../../components/shared/app-theme";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "expo-router";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { AppRefreshControl } from "../../components/shared/AppRefreshControl";
 import { useTranslation } from "react-i18next";
 
 import { CashFlowSection } from "../../components/home/CashFlowSection";
@@ -192,10 +193,11 @@ export default function HomeScreen() {
 	return (
 		<View className="flex-1 bg-app-bgPrimary px-4">
 			<ScrollView
+				alwaysBounceVertical
 				showsVerticalScrollIndicator={false}
 				contentContainerClassName="mx-auto w-full max-w-2xl pb-16 pt-4"
 				refreshControl={
-					<RefreshControl
+					<AppRefreshControl
 						refreshing={isRefreshing}
 						onRefresh={handleRefresh}
 						tintColor={themeColors.actionPrimary}

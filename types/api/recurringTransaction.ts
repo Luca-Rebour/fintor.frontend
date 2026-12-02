@@ -2,13 +2,14 @@ import { Frequency } from "../enums/frequency";
 import { TransactionType } from "../enums/transactionType";
 
 export type CreateRecurringTransactionRequestDTO = {
+  currencyCode?: string;
   name: string;
   amount: number;
   description: string;
   transactionType: TransactionType;
   frequency: Frequency;
   startDate: string; // YYYY-MM-DD
-  endDate: string;   // YYYY-MM-DD
+  endDate: string | null;   // YYYY-MM-DD
   accountId: string;
   categoryId: string;
   goalId: string | null;
@@ -24,7 +25,7 @@ export type CreateRecurringTransactionResponseDTO = {
   icon: string | null;
   frequency: number;
   startDate: string;      // YYYY-MM-DD
-  endDate: string;        // YYYY-MM-DD
+  endDate: string | null;        // YYYY-MM-DD
   lastGeneratedAt: string;
   nextChargeDate: string;
   currencyCode: string | null;
@@ -40,7 +41,7 @@ export type RecurringTransactionDTO = {
   icon: string | null;
   frequency: number;
   startDate: string;       // YYYY-MM-DD
-  endDate: string;         // YYYY-MM-DD
+  endDate: string | null;         // YYYY-MM-DD
   lastGeneratedAt: string; // viene como "0001-01-01"
   nextChargeDate: string;  // viene como "0001-01-01"
   currencyCode: string | null;
@@ -56,7 +57,7 @@ export type GetRecurringTransactionDTO = {
   icon: string | null;
   frequency: number;
   startDate: string;       // YYYY-MM-DD
-  endDate: string;         // YYYY-MM-DD
+  endDate: string | null;         // YYYY-MM-DD
   lastGeneratedAt: string;
   nextChargeDate: string;
   currencyCode: string | null;

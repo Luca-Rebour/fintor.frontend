@@ -9,6 +9,8 @@ import { showErrorToast, showSuccessToast } from "../../components/shared/toast"
 
 import { AppIcon } from "../../components/shared/AppIcon";
 import { TransactionListItem } from "../../components/transactions/TransactionListItem";
+import { AppRefreshControl } from "../../components/shared/AppRefreshControl";
+import { usePullToRefresh } from "../../components/shared/usePullToRefresh";
 import { getAccountDetailData } from "../../services/account.service";
 import { deleteTransactionById, getTransactionsData } from "../../services/transactions.service";
 import { AccountDetailModel as AccountDetail } from "../../types/models/account.model";
@@ -109,6 +111,15 @@ export default function AccountDetailsScreen() {
   const [accountDetail, setAccountDetail] = useState<AccountDetail | null>(null);
   const [expandedTransactionId, setExpandedTransactionId] = useState<string | null>(null);
   const [isItemSwipeActive, setIsItemSwipeActive] = useState(false);
+  const refresh = usePullToRefresh(async () => {
+    if (!accountId) return;
+    const detail = await getAccountDetailData(accountId);
+    const movements = detail?.transactions ?? (await getTransactionsData()).filter(
+      (item) => item.accountName?.trim().toLowerCase() === accountName.trim().toLowerCase(),
+    );
+    setAccountDetail(detail);
+    setTransactions([...movements].sort((a, b) => +new Date(b.date) - +new Date(a.date)));
+  });
 
   useFocusEffect(
     useCallback(() => {
@@ -273,6 +284,8 @@ export default function AccountDetailsScreen() {
       </View>
 
       <FlatList
+        alwaysBounceVertical
+        refreshControl={<AppRefreshControl {...refresh} />}
         data={transactions}
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}

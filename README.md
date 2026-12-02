@@ -47,6 +47,20 @@ Build the web app with `npx expo export --platform web`. Serve the output from t
 
 The service worker handles push events and does not cache authentication or financial data.
 
+When push notifications are enabled, a daily reminder asks users to log expenses
+at their selected local time (20:00 by default). Change it in **Profile → Notification Preferences → Daily reminder** and save.
+The app synchronizes its IANA time zone
+and selected language on login and foreground resume. Tapping the reminder opens
+Movements. Users must open the updated app once to register their time zone.
+
+## Refreshing section data
+
+Pull down from the top of a data section to refresh it on Android, iOS, and the web/PWA. This also works when a list is empty or shorter than the screen. Password forms have no remote data to refresh.
+
+Goals reuse an in-memory cache for five minutes when navigating between sections. Pulling down bypasses that cache; successful goal changes and transaction creation, deletion, or recurring payment confirmation invalidate it. Signing out or changing users clears it. Reloading the app starts a new cache.
+
+Run the frontend regression suite with `node --experimental-strip-types --test tests/*.test.mjs`.
+
 ## API endpoints used
 
 With `EXPO_PUBLIC_API_BASE_URL`, services call these routes:
@@ -115,3 +129,13 @@ request or sample financial fallback. Report failures display an error and retry
 action. Empty periods remain empty, and a missing period never copies a different
 period's figures. The header uses the signed-in user's name and initials.
 Run `npm run test:dashboard` to validate report mapping and error propagation.
+
+## Production web export
+
+Set `EXPO_PUBLIC_API_BASE_URL` explicitly to the public HTTPS API, then run
+`npm run build:web:production`. This command rejects missing or local API URLs
+before Expo can load the development `.env`. Do not publish a development export.
+Before deploying, verify the generated endpoint and a real API request from the
+hosted origin; mocked UI tests do not verify deployment connectivity.
+
+Run `node --test tests/production-export.test.mjs` for the export configuration checks.

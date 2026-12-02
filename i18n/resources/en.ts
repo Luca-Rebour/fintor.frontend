@@ -1,5 +1,9 @@
 const en = {
   common: {
+    refreshing: "Refreshing…",
+    refreshFailed: "Could not refresh the information",
+    pullToRefresh: "Pull down to refresh",
+    releaseToRefresh: "Release to refresh",
     close: "Close",
     retry: "Retry",
     done: "Done",
@@ -166,6 +170,12 @@ const en = {
     },
   },
   notifications: {
+    dailyExpenseReminder: "Choose when to receive the reminder to log your expenses. It uses your local time and requires notifications to be enabled.",
+    daily: {
+      title: "Daily reminder", timeLabel: "Reminder time", loading: "Loading reminder time…",
+      save: "Save time", saving: "Saving…", saved: "Reminder time saved",
+      loadFailed: "Could not load the reminder time.", saveFailed: "Could not save the reminder time. Try again.",
+    },
     title: "Notification Preferences",
     expoGo: {
       title: "Notifications in Fintor web",
@@ -356,6 +366,23 @@ const en = {
     },
   },
   recurring: {
+    payment: {
+      title: "Confirm payment or income",
+      currency: "Recurring currency",
+      currencyHint: "The amount is converted to the account currency when each payment or income is confirmed.",
+      original: "Original amount: {{amount}} {{currency}}",
+      rate: "Exchange rate: 1 {{source}} in {{target}}",
+      accountAmount: "Account amount ({{currency}})",
+      reportingRate: "For reports: 1 {{source}} in {{target}}",
+      loading: "Loading exchange rate",
+      invalidRate: "Enter a positive exchange rate.",
+      unavailable: "Rate unavailable. Enter a manual rate and recalculate.",
+      referenceHint: "Daily reference rate. Adjust the rate or final amount to match your bank. Recalculate before confirming.",
+      quoted: "{{source}} rate · {{date}} · valid for 10 minutes",
+      manual: "Manual", reference: "Reference", recalculate: "Recalculate quote",
+      history: "Original: {{amount}} {{currency}} · applied rate: {{rate}}",
+      historyQuote: "{{source}} rate · {{date}}",
+    },
     title: "Recurring",
     success: {
       confirmedTitle: "Recurring confirmed",
@@ -475,6 +502,10 @@ const en = {
       },
     },
     form: {
+      optionalEndDate: "END DATE (OPTIONAL)",
+      noEndDate: "No end date",
+      addEndDate: "Add end date",
+      removeEndDate: "Remove end date",
       createTitle: "Create recurring",
       editTitle: "Edit recurring",
       fields: {

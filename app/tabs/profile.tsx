@@ -6,7 +6,9 @@ import { useTranslation } from "react-i18next";
 import { ProfileHeader } from "../../components/profile/ProfileHeader";
 import { ThemeSettings } from "../../components/profile/ThemeSettings";
 import { ActionMenuRow } from "../../components/shared/ActionMenuContent";
-import { getAuthUserSnapshot, signOut, subscribeToAuthUser } from "../../services/auth.service";
+import { getAuthUserSnapshot, me, signOut, subscribeToAuthUser } from "../../services/auth.service";
+import { AppRefreshControl } from "../../components/shared/AppRefreshControl";
+import { usePullToRefresh } from "../../components/shared/usePullToRefresh";
 import { areNotificationsEnabledOnDevice, isRunningInExpoGo, requestPushNotificationPermissionAndToken } from "../../services/notification-permissions.service";
 import { getServerNotificationPreferencesEnabled, sendNotificationTokenToBackend } from "../../services/notifications.service";
 import { AuthUserModel as User } from "../../types/models/auth.model";
@@ -16,6 +18,7 @@ import { disableWebPush } from "../../services/web-push.service";
 export default function ProfileScreen() {
 	const { t, i18n } = useTranslation();
 	const router = useRouter();
+	const refresh = usePullToRefresh(me);
 
 	const [authUser, setAuthUser] = useState<User | null>(getAuthUserSnapshot());
 
@@ -86,7 +89,7 @@ export default function ProfileScreen() {
 
 	return (
 		<View className="flex-1 bg-app-bgPrimary px-4">
-			<ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="mx-auto w-full max-w-2xl pb-8 pt-4">
+			<ScrollView alwaysBounceVertical refreshControl={<AppRefreshControl {...refresh} />} showsVerticalScrollIndicator={false} contentContainerClassName="mx-auto w-full max-w-2xl pb-8 pt-4">
 				<ProfileHeader fullName={fullNameFromAuth} email={authUser?.email} />
 				<View className="mb-4 gap-2">
 					<ActionMenuRow card icon="KeyRound" label={t("profile.changePassword.title")} onPress={() => router.push("/tabs/changePassword")} />

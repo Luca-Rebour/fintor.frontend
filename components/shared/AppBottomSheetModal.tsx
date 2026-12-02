@@ -5,6 +5,7 @@ import {
   BottomSheetBackdrop,
   BottomSheetBackdropProps,
   BottomSheetModal,
+  useBottomSheetTimingConfigs,
 } from "@gorhom/bottom-sheet";
 
 type AppBottomSheetModalProps = PropsWithChildren<{
@@ -28,6 +29,7 @@ export function AppBottomSheetModal({
   children,
 }: AppBottomSheetModalProps) {
   const { colors } = useAppTheme();
+  const animationConfigs = useBottomSheetTimingConfigs({ duration: 220 });
   const modalRef = useRef<BottomSheetModal>(null);
   const isPresentedRef = useRef(false);
 
@@ -119,6 +121,7 @@ export function AppBottomSheetModal({
       index={0}
       snapPoints={resolvedSnapPoints}
       stackBehavior={stackBehavior}
+      animationConfigs={animationConfigs}
       enableDynamicSizing={false}
       enablePanDownToClose
       backdropComponent={renderBackdrop}

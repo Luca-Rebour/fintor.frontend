@@ -10,6 +10,11 @@ export type CreateTransactionRequestDTO = {
 };
 
 export type CreateTransactionResponseDTO = {
+  originalAmount?: number | null;
+  originalCurrencyCode?: string | null;
+  conversionRate?: number | null;
+  conversionRateDate?: string | null;
+  conversionSource?: string | null;
   goalId?: string | null;
   id: string;
   amount: number;
@@ -26,6 +31,11 @@ export type CreateTransactionResponseDTO = {
 };
 
 export type GetTransactionDTO = {
+  originalAmount?: number | null;
+  originalCurrencyCode?: string | null;
+  conversionRate?: number | null;
+  conversionRateDate?: string | null;
+  conversionSource?: string | null;
   goalId?: string | null;
   id: string;
   amount: number;

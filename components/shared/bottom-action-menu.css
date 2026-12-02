@@ -57,3 +57,22 @@
   outline: 2px solid hsl(var(--color-accent-blue));
   outline-offset: -2px;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .fintor-action-dialog[open] {
+    animation: fintor-menu-enter 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .fintor-action-dialog[open]::backdrop {
+    animation: fintor-menu-backdrop-enter 180ms ease-out;
+  }
+}
+
+@keyframes fintor-menu-enter {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes fintor-menu-backdrop-enter {
+  from { background-color: transparent; }
+  to { background-color: rgb(0 0 0 / 42%); }
+}

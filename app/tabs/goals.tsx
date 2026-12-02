@@ -4,13 +4,14 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-nati
 import { useTranslation } from "react-i18next";
 import { useFocusEffect, useRouter } from "expo-router";
 import { resolveApiErrorMessage } from "../../i18n/resolve-api-error-message";
-import { showSuccessToast } from "../../components/shared/toast";
+import { showErrorToast, showSuccessToast } from "../../components/shared/toast";
 
 import { CreateGoalModal } from "../../components/goals/CreateGoalModal";
 import { GoalTargetCard } from "../../components/goals/GoalTargetCard";
 import { ScreenHeading } from "../../components/shared/ScreenHeading";
 import { ActionMenuRow } from "../../components/shared/ActionMenuContent";
-import { createGoal, getGoalsData } from "../../services/goals.service";
+import { AppRefreshControl } from "../../components/shared/AppRefreshControl";
+import { createGoal, getGoalsData, getGoalsSnapshot } from "../../services/goals.service";
 import {
 	CreateGoalInputModel as CreateGoalDTO,
 	GoalModel as GoalApi,
@@ -20,26 +21,40 @@ export default function GoalsScreen() {
   const { colors: themeColors } = useAppTheme();
 	const { t } = useTranslation();
 	const router = useRouter();
-	const [goalsData, setGoalsData] = useState<GoalApi[]>([]);
-	const [isLoading, setIsLoading] = useState(true);
+	const [goalsData, setGoalsData] = useState<GoalApi[]>(() => getGoalsSnapshot() ?? []);
+	const [isLoading, setIsLoading] = useState(() => getGoalsSnapshot() === null);
 	const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
 	const [error, setError] = useState("");
+	const [isRefreshing, setIsRefreshing] = useState(false);
 
-	const loadGoals = useCallback(async () => {
+	const loadGoals = useCallback(async (isActive: () => boolean = () => true, forceRefresh = false) => {
+		const cached = getGoalsSnapshot();
+		setGoalsData(cached ?? []);
 		try {
-			setIsLoading(true);
+			setIsLoading(cached === null);
 			setError("");
-			const data = await getGoalsData();
-			setGoalsData(data);
+			const data = await getGoalsData(forceRefresh);
+			if (isActive()) setGoalsData(data);
 		} catch (loadError) {
 			const message = resolveApiErrorMessage(loadError, t, "goals.errors.failedToLoad");
-			setError(message);
+			if (isActive() && cached === null) setError(message);
+			else if (isActive() && forceRefresh) showErrorToast(t("common.refreshFailed"), message);
 		} finally {
-			setIsLoading(false);
+			if (isActive()) setIsLoading(false);
 		}
 	}, [t]);
 
-	useFocusEffect(useCallback(() => { void loadGoals(); }, [loadGoals]));
+	async function handleRefresh() {
+		setIsRefreshing(true);
+		try { await loadGoals(() => true, true); }
+		finally { setIsRefreshing(false); }
+	}
+
+	useFocusEffect(useCallback(() => {
+		let active = true;
+		void loadGoals(() => active);
+		return () => { active = false; };
+	}, [loadGoals]));
 
 	async function handleCreateTarget(payload: CreateGoalDTO) {
 		const createdGoal = await createGoal(payload);
@@ -68,7 +83,7 @@ export default function GoalsScreen() {
 				<View className="flex-1 items-center justify-center px-6">
 					<Text className="text-center text-base text-app-textPrimary">{error}</Text>
 					<Pressable
-						onPress={loadGoals}
+						onPress={() => void loadGoals()}
 						className="mt-4 rounded-xl bg-app-bgSecondary border border-app-border px-4 py-2"
 					>
 						<Text className="text-app-primary font-semibold">{t("common.retry")}</Text>
@@ -76,6 +91,8 @@ export default function GoalsScreen() {
 				</View>
 			) : (
 				<ScrollView
+					alwaysBounceVertical
+					refreshControl={<AppRefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} />}
 					showsVerticalScrollIndicator={false}
 					contentContainerStyle={{
 						paddingHorizontal: 16,

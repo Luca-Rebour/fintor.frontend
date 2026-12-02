@@ -4,8 +4,11 @@ import { Alert, Linking, Pressable, ScrollView, Switch, Text, View } from "react
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { AppIcon } from "../../components/shared/AppIcon";
-import { isRunningInExpoGo, requestPushNotificationPermissionAndToken } from "../../services/notification-permissions.service";
-import { sendNotificationTokenToBackend } from "../../services/notifications.service";
+import { areNotificationsEnabledOnDevice, isRunningInExpoGo, requestPushNotificationPermissionAndToken } from "../../services/notification-permissions.service";
+import { getServerNotificationPreferencesEnabled, sendNotificationTokenToBackend } from "../../services/notifications.service";
+import { AppRefreshControl } from "../../components/shared/AppRefreshControl";
+import { usePullToRefresh } from "../../components/shared/usePullToRefresh";
+import { DailyReminderSettings } from "../../components/shared/DailyReminderSettings";
 import { PWA_URL } from "../../constants/env";
 
 type NotificationFeature = {
@@ -56,6 +59,13 @@ export default function NotificationPreferencesScreen() {
   const params = useLocalSearchParams<{ mode?: string | string[] }>();
   const [mode, setMode] = useState<"enabled" | "disabled">(parseMode(params.mode));
   const [isRequestingPermission, setIsRequestingPermission] = useState(false);
+  const refresh = usePullToRefresh(async () => {
+    if (inExpoGo || isRequestingPermission) return;
+    const [serverEnabled, deviceEnabled] = await Promise.all([
+      getServerNotificationPreferencesEnabled(), areNotificationsEnabledOnDevice(),
+    ]);
+    setMode(serverEnabled && deviceEnabled ? "enabled" : "disabled");
+  });
   const [featureToggles, setFeatureToggles] = useState<Record<string, boolean>>(
     () =>
       FEATURES.reduce<Record<string, boolean>>((acc, feature) => {
@@ -117,7 +127,8 @@ export default function NotificationPreferencesScreen() {
         <View className="h-10 w-10" />
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
+      <ScrollView alwaysBounceVertical refreshControl={<AppRefreshControl {...refresh} />} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
+        <DailyReminderSettings />
         {inExpoGo ? (
           <View className="gap-3 rounded-2xl border border-app-border bg-app-card p-4">
             <Text className="text-base font-semibold text-app-textPrimary">{t("notifications.expoGo.title")}</Text>

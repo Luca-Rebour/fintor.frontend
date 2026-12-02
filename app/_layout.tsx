@@ -6,7 +6,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-cont
 import { Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
-import Toast, { BaseToast, ErrorToast } from "react-native-toast-message";
+import { AppToast } from "../components/shared/AppToast";
 import "../i18n";
 import "../global.css";
 import { AppThemeProvider, useAppTheme } from "../components/shared/app-theme";
@@ -46,7 +46,7 @@ function LayoutWithInsets() {
     const onNotificationOpen = (event: MessageEvent) => {
       if (event.data?.type !== "fintor-notification-open") return;
       const url = event.data.url;
-      if (url === "/tabs/recurringTransactions" || url === "/tabs/notificationPreferences" || url === "/tabs/goals" || url === "/") router.navigate(url);
+      if (url === "/tabs/recurringTransactions" || url === "/tabs/notificationPreferences" || url === "/tabs/goals" || url === "/tabs/transactions" || url === "/") router.navigate(url);
     };
     navigator.serviceWorker.addEventListener("message", onNotificationOpen);
     return () => navigator.serviceWorker.removeEventListener("message", onNotificationOpen);
@@ -69,27 +69,7 @@ function LayoutWithInsets() {
       <View style={{ flex: 1, backgroundColor: colors.surfacePrimary, paddingTop: insets.top }}>
         <StatusBar style={scheme === "dark" ? "light" : "dark"} />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surfacePrimary } }} />
-        <Toast
-          bottomOffset={insets.bottom + 12}
-          config={{
-            success: (props) => (
-              <BaseToast
-                {...props}
-                style={{ backgroundColor: colors.surfaceCard, borderLeftColor: colors.success }}
-                text1Style={{ color: colors.textPrimary }}
-                text2Style={{ color: colors.textSecondary }}
-              />
-            ),
-            error: (props) => (
-              <ErrorToast
-                {...props}
-                style={{ backgroundColor: colors.surfaceCard, borderLeftColor: colors.danger }}
-                text1Style={{ color: colors.textPrimary }}
-                text2Style={{ color: colors.textSecondary }}
-              />
-            ),
-          }}
-        />
+
       </View>
     </ThemeProvider>
   );
@@ -103,6 +83,7 @@ export default function RootLayout() {
           <BottomSheetModalProvider>
             <LayoutWithInsets />
           </BottomSheetModalProvider>
+          <AppToast />
         </AppThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

@@ -1,4 +1,4 @@
-const allowedRoutes = new Set(['/tabs/recurringTransactions', '/tabs/notificationPreferences', '/tabs/goals']);
+const allowedRoutes = new Set(['/tabs/recurringTransactions', '/tabs/notificationPreferences', '/tabs/goals', '/tabs/transactions']);
 
 self.addEventListener('install', (event) => event.waitUntil(self.skipWaiting()));
 

@@ -1,5 +1,9 @@
 const es = {
   common: {
+    refreshing: "Actualizando…",
+    refreshFailed: "No se pudo actualizar la información",
+    pullToRefresh: "Deslizá hacia abajo para actualizar",
+    releaseToRefresh: "Soltá para actualizar",
     close: "Cerrar",
     retry: "Reintentar",
     done: "Listo",
@@ -166,6 +170,12 @@ const es = {
     },
   },
   notifications: {
+    dailyExpenseReminder: "Elegí a qué hora recibir el recordatorio para registrar tus gastos. Se usa tu hora local y requiere tener las notificaciones activadas.",
+    daily: {
+      title: "Recordatorio diario", timeLabel: "Hora del recordatorio", loading: "Cargando horario…",
+      save: "Guardar horario", saving: "Guardando…", saved: "Horario guardado",
+      loadFailed: "No se pudo cargar el horario.", saveFailed: "No se pudo guardar el horario. Intentá de nuevo.",
+    },
     title: "Preferencias de notificaciones",
     expoGo: {
       title: "Notificaciones en Fintor web",
@@ -356,6 +366,23 @@ const es = {
     },
   },
   recurring: {
+    payment: {
+      title: "Confirmar pago o cobro",
+      currency: "Moneda de la recurrente",
+      currencyHint: "El importe se convierte a la moneda de la cuenta al confirmar cada pago o cobro.",
+      original: "Importe original: {{amount}} {{currency}}",
+      rate: "Cotización: 1 {{source}} en {{target}}",
+      accountAmount: "Importe en la cuenta ({{currency}})",
+      reportingRate: "Para reportes: 1 {{source}} en {{target}}",
+      loading: "Consultando cotización",
+      invalidRate: "Ingresá una cotización positiva.",
+      unavailable: "No se pudo cotizar. Podés ingresar una tasa manual y recalcular.",
+      referenceHint: "Cotización diaria de referencia. Podés ajustar la tasa o el importe final al valor de tu banco. Recalculá antes de confirmar.",
+      quoted: "Cotización {{source}} · {{date}} · válida por 10 minutos",
+      manual: "manual", reference: "de referencia", recalculate: "Recalcular cotización",
+      history: "Original: {{amount}} {{currency}} · tasa aplicada: {{rate}}",
+      historyQuote: "Cotización {{source}} · {{date}}",
+    },
     title: "Recurrentes",
     success: {
       confirmedTitle: "Recurrente confirmada",
@@ -475,6 +502,10 @@ const es = {
       },
     },
     form: {
+      optionalEndDate: "FECHA FIN (OPCIONAL)",
+      noEndDate: "Sin fecha de fin",
+      addEndDate: "Agregar fecha de fin",
+      removeEndDate: "Quitar fecha de fin",
       createTitle: "Crear recurrente",
       editTitle: "Editar recurrente",
       fields: {

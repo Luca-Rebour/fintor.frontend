@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useFocusEffect } from "expo-router";
@@ -35,7 +35,9 @@ function formatMoney(value: number, currencyCode: string, locale: string) {
   }
 }
 
-export function ExpenseByCategoryChart() {
+export type ExpenseChartHandle = { refresh: () => Promise<void> };
+
+export function ExpenseByCategoryChart({ ref }: { ref?: Ref<ExpenseChartHandle> } = {}) {
   const { colors: themeColors } = useAppTheme();
   const { t, i18n } = useTranslation();
   const [overviewByDays, setOverviewByDays] = useState<Record<ReportFilterDays, ExpenseByCategory[]>>({
@@ -85,6 +87,8 @@ export function ExpenseByCategoryChart() {
       if (currentRequest === requestId.current) setIsLoading(false);
     }
   }, [authUser?.id, baseCurrencyCode]);
+
+  useImperativeHandle(ref, () => ({ refresh: loadOverviewDataset }), [loadOverviewDataset]);
 
   useFocusEffect(useCallback(() => {
     loadOverviewDataset();

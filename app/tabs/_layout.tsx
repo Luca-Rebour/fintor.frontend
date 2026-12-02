@@ -3,6 +3,7 @@ import { Redirect, Tabs, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  AppState,
   Pressable,
   Text,
   View,
@@ -14,6 +15,8 @@ import { ActionMenuRow } from "../../components/shared/ActionMenuContent";
 import { BottomActionMenu } from "../../components/shared/BottomActionMenu";
 
 import { loadAuthenticatedUser } from "../../services/auth.service";
+import { syncDailyExpenseReminder } from "../../services/notifications.service";
+import { useNotificationNavigation } from "../../components/shared/useNotificationNavigation";
 
 const secondaryScreenOptions = {
   tabBarButton: () => null,
@@ -22,12 +25,27 @@ const secondaryScreenOptions = {
 
 export default function ProtectedTabsLayout() {
   const { colors: themeColors } = useAppTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { bottom } = useSafeAreaInsets();
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isMoreMenuVisible, setIsMoreMenuVisible] = useState(false);
   const router = useRouter();
+  useNotificationNavigation(isAuthenticated);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const synchronize = () => {
+      void syncDailyExpenseReminder(i18n.language).catch(() => {
+        console.warn("Could not synchronize the daily reminder time zone.");
+      });
+    };
+    synchronize();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") synchronize();
+    });
+    return () => subscription.remove();
+  }, [isAuthenticated, i18n.language]);
 
   useEffect(() => {
     let active = true;
