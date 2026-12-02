@@ -1,11 +1,12 @@
-import { APP_COLORS } from "../../constants/colors";
+import { useAppTheme } from "../../components/shared/app-theme";
 import { useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, Switch, Text, View } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { AppIcon } from "../../components/shared/AppIcon";
-import { requestPushNotificationPermissionAndToken } from "../../services/notification-permissions.service";
+import { isRunningInExpoGo, requestPushNotificationPermissionAndToken } from "../../services/notification-permissions.service";
 import { sendNotificationTokenToBackend } from "../../services/notifications.service";
+import { PWA_URL } from "../../constants/env";
 
 type NotificationFeature = {
   id: string;
@@ -48,8 +49,10 @@ function parseMode(input: string | string[] | undefined): "enabled" | "disabled"
 }
 
 export default function NotificationPreferencesScreen() {
+  const { colors: themeColors } = useAppTheme();
   const { t } = useTranslation();
   const router = useRouter();
+  const inExpoGo = isRunningInExpoGo();
   const params = useLocalSearchParams<{ mode?: string | string[] }>();
   const [mode, setMode] = useState<"enabled" | "disabled">(parseMode(params.mode));
   const [isRequestingPermission, setIsRequestingPermission] = useState(false);
@@ -106,7 +109,7 @@ export default function NotificationPreferencesScreen() {
           onPress={() => router.replace("/tabs/profile")}
           className="h-10 w-10 items-center justify-center rounded-full bg-app-surface"
         >
-          <AppIcon name="ArrowLeft" size={18} color={APP_COLORS.textPrimary} />
+          <AppIcon name="ArrowLeft" size={18} color={themeColors.textPrimary} />
         </Pressable>
 
         <Text className="text-xl font-bold text-app-textPrimary">{t("notifications.title")}</Text>
@@ -115,7 +118,21 @@ export default function NotificationPreferencesScreen() {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
-        {mode === "disabled" ? (
+        {inExpoGo ? (
+          <View className="gap-3 rounded-2xl border border-app-border bg-app-card p-4">
+            <Text className="text-base font-semibold text-app-textPrimary">{t("notifications.expoGo.title")}</Text>
+            <Text className="text-sm text-app-textSecondary">{t("notifications.expoGo.instructions")}</Text>
+            {PWA_URL.startsWith("https://") ? (
+              <Pressable accessibilityRole="link" onPress={() => {
+                void Linking.openURL(PWA_URL).catch(() => Alert.alert(t("notifications.errorTitle"), PWA_URL));
+              }} className="min-h-11 items-center justify-center rounded-xl bg-app-actionFill px-4">
+                <Text className="font-semibold text-white">{t("notifications.expoGo.openPwa")}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+
+        {!inExpoGo && mode === "disabled" ? (
           <View className="mb-4 rounded-2xl border border-amber-400/40 bg-amber-500/10 p-4">
             <Text className="text-base font-semibold text-amber-300">{t("notifications.permissionRequiredTitle")}</Text>
             <Text className="mt-1 text-sm text-amber-100">{t("notifications.permissionRequiredMessage")}</Text>
@@ -123,16 +140,16 @@ export default function NotificationPreferencesScreen() {
             <Pressable
               onPress={handleEnableNotifications}
               disabled={isRequestingPermission}
-              className="mt-3 rounded-xl bg-app-accentBlue px-4 py-3"
+              className="mt-3 rounded-xl bg-app-actionFill px-4 py-3"
             >
-              <Text className="text-center text-sm font-bold text-[#061324]">
+              <Text className="text-center text-sm font-bold text-white">
                 {isRequestingPermission ? t("notifications.actions.requesting") : t("notifications.actions.enable")}
               </Text>
             </Pressable>
           </View>
         ) : null}
 
-        <View className="rounded-2xl border border-app-border bg-app-bgSecondary p-3">
+        {!inExpoGo ? <View className="rounded-2xl border border-app-border bg-app-bgSecondary p-3">
           {featureStates.map((feature, index) => (
             <View
               key={feature.id}
@@ -145,7 +162,7 @@ export default function NotificationPreferencesScreen() {
               <Switch
                 value={feature.enabled}
                 disabled={mode !== "enabled"}
-                trackColor={{ false: "#4B5563", true: APP_COLORS.actionPrimary }}
+                trackColor={{ false: "#4B5563", true: themeColors.actionPrimary }}
                 thumbColor={feature.enabled ? "#DBEAFE" : "#D1D5DB"}
                 onValueChange={(value) => {
                   setFeatureToggles((previous) => ({
@@ -156,7 +173,7 @@ export default function NotificationPreferencesScreen() {
               />
             </View>
           ))}
-        </View>
+        </View> : null}
       </ScrollView>
     </View>
   );

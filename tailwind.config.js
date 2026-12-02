@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  darkMode: "class",
   content: ["./app/**/*.{js,jsx,ts,tsx}", "./components/**/*.{js,jsx,ts,tsx}"],
   presets: [require("nativewind/preset")],
   theme: {
@@ -19,6 +20,8 @@ module.exports = {
           accentOrange: "hsl(var(--color-accent-orange) / <alpha-value>)",
           accentPink: "hsl(var(--color-accent-pink) / <alpha-value>)",
           danger: "hsl(var(--color-danger) / <alpha-value>)",
+          dangerFill: "hsl(var(--color-danger-fill) / <alpha-value>)",
+          actionFill: "hsl(var(--color-action-fill) / <alpha-value>)",
           success: "hsl(var(--color-success) / <alpha-value>)",
           loginBgStart: "hsl(var(--app-login-bg-start) / <alpha-value>)",
           loginBgEnd: "hsl(var(--app-login-bg-end) / <alpha-value>)",

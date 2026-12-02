@@ -1,4 +1,4 @@
-import { APP_COLORS } from "../../constants/colors";
+import { useAppTheme } from "../shared/app-theme";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -27,6 +27,7 @@ export function CreateCategoryModal({
   onClose,
   onCreateCategory,
 }: CreateCategoryModalProps) {
+  const { colors: themeColors } = useAppTheme();
   const { t } = useTranslation();
   const [name, setName] = useState("");
   const [selectedIcon, setSelectedIcon] = useState<string>("Tag");
@@ -85,7 +86,7 @@ export function CreateCategoryModal({
             <View className="px-5 pt-4 pb-3 border-b border-app-border flex-row items-center justify-between">
               <Text className="text-app-textPrimary text-xl font-bold">{t("transactions.createCategory.title")}</Text>
               <Pressable onPress={handleClose} className="p-1">
-                <AppIcon name="X" size={18} color={APP_COLORS.textSecondary} />
+                <AppIcon name="X" size={18} color={themeColors.textSecondary} />
               </Pressable>
             </View>
 
@@ -100,7 +101,7 @@ export function CreateCategoryModal({
                   }
                 }}
                 placeholder={t("transactions.placeholders.categoryName")}
-                placeholderTextColor={APP_COLORS.textMuted}
+                placeholderTextColor={themeColors.textMuted}
                 className="bg-app-surface border border-app-border rounded-xl px-3 py-3 text-app-textPrimary"
               />
               {nameError ? <Text className="text-red-400 text-xs mt-2">{nameError}</Text> : null}
@@ -120,12 +121,12 @@ export function CreateCategoryModal({
               <Pressable
                 onPress={handleCreate}
                 disabled={isSubmitting}
-                className="items-center justify-center py-4 rounded-2xl bg-app-accentBlue"
+                className="items-center justify-center py-4 rounded-2xl bg-app-actionFill"
               >
                 {isSubmitting ? (
-                  <ActivityIndicator color="#061324" />
+                  <ActivityIndicator color="#FFFFFF" />
                 ) : (
-                  <Text className="text-[#061324] text-base font-bold">{t("transactions.createCategory.createButton")}</Text>
+                  <Text className="text-white text-base font-bold">{t("transactions.createCategory.createButton")}</Text>
                 )}
               </Pressable>
             </View>

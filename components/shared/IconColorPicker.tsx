@@ -1,3 +1,4 @@
+import { useAppTheme } from "./app-theme";
 import { APP_COLORS } from "../../constants/colors";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -107,6 +108,7 @@ export function IconColorPicker({
   bottomSheetSnapPoints = ["72%"],
   bottomSheetTitle,
 }: IconColorPickerProps) {
+  const { colors: themeColors } = useAppTheme();
   const { t } = useTranslation();
   const [iconSearch, setIconSearch] = useState("");
   const [visibleIconCount, setVisibleIconCount] = useState(INITIAL_ICONS_BATCH);
@@ -153,12 +155,12 @@ export function IconColorPicker({
     return (
       <>
         <View className="mt-3 rounded-xl border border-app-border bg-app-surface px-3 py-2 flex-row items-center">
-          <AppIcon name="Search" size={15} color={APP_COLORS.textSecondary} />
+          <AppIcon name="Search" size={15} color={themeColors.textSecondary} />
           <TextInput
             value={iconSearch}
             onChangeText={setIconSearch}
             placeholder={resolvedSearchPlaceholder}
-            placeholderTextColor={APP_COLORS.textMuted}
+            placeholderTextColor={themeColors.textMuted}
             autoCapitalize="none"
             className="ml-2 flex-1 text-sm text-app-textPrimary"
           />
@@ -241,7 +243,7 @@ export function IconColorPicker({
       <View className="mt-4 flex-row items-center justify-between">
         <Text className="text-app-textSecondary text-xs uppercase">{resolvedSelectedIconLabel}</Text>
         <View className="flex-row items-center rounded-xl border border-app-border bg-app-surface px-3 py-2">
-          <AppIcon name={selectedIcon} size={16} color={APP_COLORS.actionPrimary} />
+          <AppIcon name={selectedIcon} size={16} color={themeColors.actionPrimary} />
           <Text className="ml-2 text-xs text-app-textPrimary">{selectedIcon}</Text>
         </View>
       </View>
@@ -252,7 +254,7 @@ export function IconColorPicker({
           className="mt-3 rounded-xl border border-app-border bg-app-surface px-3 py-3 flex-row items-center justify-between"
         >
           <Text className="text-sm text-app-textPrimary">{t("common.iconPicker.openSelector")}</Text>
-          <AppIcon name="ChevronDown" size={16} color={APP_COLORS.textSecondary} />
+          <AppIcon name="ChevronDown" size={16} color={themeColors.textSecondary} />
         </Pressable>
       ) : (
         renderIconSelectorContent()
@@ -274,7 +276,7 @@ export function IconColorPicker({
                     }`}
                     style={{ backgroundColor: color }}
                   >
-                    {isSelected ? <AppIcon name="Check" size={14} color={APP_COLORS.textPrimary} /> : null}
+                    {isSelected ? <AppIcon name="Check" size={14} color={themeColors.textPrimary} /> : null}
                   </Pressable>
                 );
               })}

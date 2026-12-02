@@ -22,6 +22,7 @@ export function mapGoalDtoToModel(dto: GetGoalDTO | CreateGoalResponseDTO): Goal
     accentColor: String(dto.accentColor ?? "#8B5CF6").trim() || "#8B5CF6",
     accountName: String(dto.accountName ?? "Cuenta principal").trim() || "Cuenta principal",
     currencyCode: String(dto.currencyCode ?? "USD").trim().toUpperCase() || "USD",
+    reminderFrequency: dto.reminderFrequency ?? null,
   };
 }
 
@@ -40,5 +41,6 @@ export function mapCreateGoalInputModelToRequestDto(model: CreateGoalInputModel)
     accentColor: model.accentColor,
     accountId: model.accountId,
     exchangeRate: model.exchangeRate,
+    reminderFrequency: model.reminderFrequency ?? undefined,
   };
 }

@@ -1,5 +1,4 @@
 import { Text, View } from "react-native";
-import { APP_COLORS } from "../../constants/colors";
 
 type AccountsNetWorthCardProps = {
   totalNetWorthLabel: string;
@@ -17,7 +16,7 @@ export function AccountsNetWorthCard({
   return (
     <View className="mb-6 rounded-3xl border border-app-border bg-app-surface px-5 py-5">
       <Text className="text-xs font-semibold tracking-widest text-app-textSecondary">{totalNetWorthLabel}</Text>
-      <Text className="mt-2 text-5xl font-bold text-white" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+      <Text className="mt-2 text-4xl font-semibold tabular-nums text-app-textPrimary" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
         {totalNetWorth}
       </Text>
 

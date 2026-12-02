@@ -1,22 +1,22 @@
-import { APP_COLORS } from "../../constants/colors";
+import { useAppTheme } from "../../components/shared/app-theme";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, RefreshControl, ScrollView, Text, View } from "react-native";
+import { useRouter } from "expo-router";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { CashFlowSection } from "../../components/home/CashFlowSection";
 import { DashboardHeader } from "../../components/home/DashboardHeader";
-import { GoalSection } from "../../components/home/GoalSection";
-import { NetWorthSection } from "../../components/home/ExpenseByCategoryChart";
+import { RecentActivity } from "../../components/home/RecentActivity";
+import { ActionMenuRow } from "../../components/shared/ActionMenuContent";
 import { PendingIncomeCard } from "../../components/home/PendingIncomeCard";
+import { useRecurringApprovalActions } from "../../components/recurring/useRecurringApprovalActions";
 import { getAuthUserSnapshot, subscribeToAuthUser } from "../../services/auth.service";
-import { getGoalsData } from "../../services/goals.service";
 import {
 	getTransactionsData,
 	getTransactionsSnapshot,
 	subscribeToTransactions,
 } from "../../services/transactions.service";
 import {
-	confirmPendingRecurringApproval,
 	getRecurringTransactionsSnapshot,
 	refreshRecurringTransactionsData,
 	subscribeToRecurringTransactions,
@@ -24,8 +24,7 @@ import {
 import { calculateMonthlyCashFlow, MonthlyCashFlow } from "../../services/monthly-cash-flow";
 import { getExchangeRateForCurrencies } from "../../services/currencies.service";
 import { AuthUserModel as User } from "../../types/models/auth.model";
-import { GoalModel as GoalApi } from "../../types/models/goal.model";
-import { RecurringPendingApprovalApiDTO, RecurringTransactionsData } from "../../types/recurring";
+import { RecurringTransactionsData } from "../../types/recurring";
 import { PendingTransactionStatus } from "../../types/enums/pendingTransactionStatus";
 import { TransactionModel as TransactionDTO } from "../../types/models/transaction.model";
 import { resolveApiErrorMessage } from "../../i18n/resolve-api-error-message";
@@ -55,9 +54,9 @@ function getUserBaseCurrencyCode(user: User | null): string {
 	return "USD";
 }
 
-function formatCurrencyAmount(amount: number, currencyCode: string): string {
+function formatCurrencyAmount(amount: number, currencyCode: string, locale: string): string {
 	try {
-		return new Intl.NumberFormat(undefined, {
+		return new Intl.NumberFormat(locale, {
 			style: "currency",
 			currency: currencyCode,
 			maximumFractionDigits: 2,
@@ -68,14 +67,15 @@ function formatCurrencyAmount(amount: number, currencyCode: string): string {
 }
 
 export default function HomeScreen() {
-	const { t } = useTranslation();
-	const [goalsData, setGoalsData] = useState<GoalApi[]>([]);
+  const { colors: themeColors } = useAppTheme();
+	const { t, i18n } = useTranslation();
+	const router = useRouter();
 	const [recurringData, setRecurringData] = useState<RecurringTransactionsData>(getRecurringTransactionsSnapshot());
 	const [transactionsData, setTransactionsData] = useState<TransactionDTO[]>(getTransactionsSnapshot());
 	const [authUser, setAuthUser] = useState<User | null>(getAuthUserSnapshot());
 	const [isLoading, setIsLoading] = useState(true);
 	const [isRefreshing, setIsRefreshing] = useState(false);
-	const [isConfirmingPending, setIsConfirmingPending] = useState(false);
+	const { requestConfirm, requestReject, isSubmitting, approvalDialog } = useRecurringApprovalActions();
 	const [chartRefreshKey, setChartRefreshKey] = useState(0);
 	const [error, setError] = useState("");
 
@@ -85,12 +85,10 @@ export default function HomeScreen() {
 				setIsLoading(true);
 			}
 			setError("");
-			const [goals] = await Promise.all([
-				getGoalsData(),
+			await Promise.all([
 				refreshRecurringTransactionsData(),
 				getTransactionsData(),
 			]);
-			setGoalsData(goals);
 		} catch (loadError) {
 			const message = resolveApiErrorMessage(loadError, t, "home.errors.failedToLoadDashboard");
 			setError(message);
@@ -106,24 +104,6 @@ export default function HomeScreen() {
 		await loadDashboard(false);
 		setChartRefreshKey((previous) => previous + 1);
 		setIsRefreshing(false);
-	}
-
-	async function handleConfirmPendingTransaction(pendingTransaction: RecurringPendingApprovalApiDTO) {
-		if (isConfirmingPending) {
-			return;
-		}
-
-		try {
-			setIsConfirmingPending(true);
-			await confirmPendingRecurringApproval(pendingTransaction.id, pendingTransaction.currencyCode);
-			await loadDashboard(false);
-			setChartRefreshKey((previous) => previous + 1);
-		} catch (confirmError) {
-			const message = resolveApiErrorMessage(confirmError, t, "home.errors.couldNotConfirmPending");
-			Alert.alert(t("home.errors.genericTitle"), message);
-		} finally {
-			setIsConfirmingPending(false);
-		}
 	}
 
 	useEffect(() => {
@@ -165,26 +145,26 @@ export default function HomeScreen() {
 		return () => { cancelled = true; };
 	}, [transactionsData, currencyCode, chartRefreshKey]);
 
+	const current = cashFlow?.transactions === transactionsData &&
+		cashFlow.currencyCode === currencyCode && cashFlow.refreshKey === chartRefreshKey;
+	const totals = current ? cashFlow.totals : null;
 	const cashFlowMetrics = useMemo(() => {
-		const current = cashFlow?.transactions === transactionsData &&
-			cashFlow.currencyCode === currencyCode && cashFlow.refreshKey === chartRefreshKey;
-		const totals = current ? cashFlow.totals : null;
 		const placeholder = t(current ? "home.cashFlow.unavailable" : "home.cashFlow.loading");
 		return [
 			{
 				id: "income",
 				label: t("transactions.summary.monthlyIncome"),
-				amount: totals ? formatCurrencyAmount(totals.totalIncome, currencyCode) : placeholder,
+				amount: totals ? formatCurrencyAmount(totals.totalIncome, currencyCode, i18n.language) : placeholder,
 				trend: "up" as const,
 			},
 			{
 				id: "expenses",
 				label: t("transactions.summary.monthlySpending"),
-				amount: totals ? formatCurrencyAmount(totals.totalExpenses, currencyCode) : placeholder,
+				amount: totals ? formatCurrencyAmount(totals.totalExpenses, currencyCode, i18n.language) : placeholder,
 				trend: "down" as const,
 			},
 		];
-	}, [cashFlow, transactionsData, currencyCode, chartRefreshKey, t]);
+	}, [current, totals, currencyCode, i18n.language, t]);
 
 	const pendingTransactions = useMemo(
 		() =>
@@ -194,49 +174,17 @@ export default function HomeScreen() {
 		[recurringData],
 	);
 
-	const topGoalForHome = useMemo(() => {
-		if (!goalsData.length) {
-			return null;
-		}
-
-		const goalWithHighestProgress = goalsData.reduce((bestGoal, candidateGoal) => {
-			const candidateTarget = Math.max(0, Number(candidateGoal.targetAmount) || 0);
-			const candidateCurrent = Math.max(0, Number(candidateGoal.currentAmount) || 0);
-			const candidateProgress = candidateTarget > 0 ? (candidateCurrent / candidateTarget) * 100 : 0;
-
-			const bestTarget = Math.max(0, Number(bestGoal.targetAmount) || 0);
-			const bestCurrent = Math.max(0, Number(bestGoal.currentAmount) || 0);
-			const bestProgress = bestTarget > 0 ? (bestCurrent / bestTarget) * 100 : 0;
-
-			return candidateProgress > bestProgress ? candidateGoal : bestGoal;
-		});
-
-		const current = Math.max(0, Number(goalWithHighestProgress.currentAmount) || 0);
-		const target = Math.max(0, Number(goalWithHighestProgress.targetAmount) || 0);
-		const progressPercent = target > 0 ? Math.min(100, Math.round((current / target) * 100)) : 0;
-
-		return {
-			title: goalWithHighestProgress.title,
-			current,
-			target,
-			progressPercent,
-		};
-	}, [goalsData]);
-
+	const recentTransactions = useMemo(() => [...transactionsData]
+		.sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
+		.slice(0, 5), [transactionsData]);
+	const period = new Intl.DateTimeFormat(i18n.language, { month: "long", year: "numeric" }).format(new Date());
+	const balance = totals ? formatCurrencyAmount(totals.totalIncome - totals.totalExpenses, currencyCode, i18n.language) : undefined;
 	const userDisplayName = `${authUser?.name ?? ""} ${authUser?.lastName ?? ""}`.trim();
 
 	if (isLoading) {
 		return (
 			<View className="flex-1 items-center justify-center bg-app-bgPrimary">
-				<ActivityIndicator size="large" color={APP_COLORS.actionPrimary} />
-			</View>
-		);
-	}
-
-	if (error) {
-		return (
-			<View className="flex-1 items-center justify-center bg-app-bgPrimary px-6">
-				<Text className="text-center text-base text-app-textPrimary">{error}</Text>
+				<ActivityIndicator size="large" color={themeColors.actionPrimary} />
 			</View>
 		);
 	}
@@ -245,36 +193,37 @@ export default function HomeScreen() {
 		<View className="flex-1 bg-app-bgPrimary px-4">
 			<ScrollView
 				showsVerticalScrollIndicator={false}
-				contentContainerClassName="pb-20 pt-2"
+				contentContainerClassName="mx-auto w-full max-w-2xl pb-16 pt-4"
 				refreshControl={
 					<RefreshControl
 						refreshing={isRefreshing}
 						onRefresh={handleRefresh}
-						tintColor={APP_COLORS.actionPrimary}
-						colors={[APP_COLORS.actionPrimary]}
+						tintColor={themeColors.actionPrimary}
+						colors={[themeColors.actionPrimary]}
 					/>
 				}
 			>
 				<DashboardHeader userName={userDisplayName} />
+				{error ? (
+					<View className="mb-4 flex-row flex-wrap items-center justify-between gap-2 rounded-xl border border-app-border bg-app-card px-4 py-2">
+						<Text accessibilityRole="alert" className="flex-1 text-sm text-app-textPrimary">{error}</Text>
+						<Pressable accessibilityRole="button" onPress={handleRefresh} className="min-h-11 justify-center px-2">
+							<Text className="font-semibold text-app-primary">{t("common.retry")}</Text>
+						</Pressable>
+					</View>
+				) : null}
 
-				<NetWorthSection refreshKey={chartRefreshKey} />
-
+				<CashFlowSection metrics={cashFlowMetrics} period={period} balance={balance} />
 				<PendingIncomeCard
 					pendingTransactions={pendingTransactions}
-					onConfirm={handleConfirmPendingTransaction}
-					isSubmitting={isConfirmingPending}
+					onConfirm={requestConfirm}
+					onReject={requestReject}
+					isSubmitting={isSubmitting}
 				/>
-
-				<CashFlowSection metrics={cashFlowMetrics} />
-				{topGoalForHome ? (
-					<GoalSection goal={topGoalForHome} />
-				) : (
-					<View className="mb-8 rounded-2xl bg-app-cardSoft p-4">
-						<Text className="text-base font-semibold text-app-textPrimary">{t("home.goals.emptyTitle")}</Text>
-						<Text className="mt-1 text-sm text-app-textSecondary">{t("home.goals.emptySubtitle")}</Text>
-					</View>
-				)}
+				<RecentActivity transactions={recentTransactions} onViewActivity={() => router.navigate("/tabs/transactions")} />
+				<ActionMenuRow card icon="ChartNoAxesColumn" label={t("navigation.reports")} onPress={() => router.navigate("/tabs/reports")} />
 			</ScrollView>
+			{approvalDialog}
 		</View>
 	);
 }

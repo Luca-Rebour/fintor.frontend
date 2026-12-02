@@ -1,4 +1,4 @@
-import { APP_COLORS } from "../../constants/colors";
+import { useAppTheme } from "../../components/shared/app-theme";
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -59,6 +59,7 @@ function formatCurrencyAmount(amount: number, currencyCode: string): string {
 }
 
 export default function CategoriesScreen() {
+  const { colors: themeColors } = useAppTheme();
   const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -170,7 +171,7 @@ export default function CategoriesScreen() {
   if (isLoading) {
     return (
       <View className="flex-1 items-center justify-center bg-app-bgPrimary">
-        <ActivityIndicator color={APP_COLORS.actionPrimary} size="large" />
+        <ActivityIndicator color={themeColors.actionPrimary} size="large" />
       </View>
     );
   }
@@ -180,10 +181,10 @@ export default function CategoriesScreen() {
       <View className="flex-1 items-center justify-center bg-app-bgPrimary px-6">
         <Text className="text-center text-sm text-app-textSecondary">{error}</Text>
         <Pressable
-          className="mt-4 rounded-xl bg-app-accentBlue px-4 py-3"
+          className="mt-4 rounded-xl bg-app-actionFill px-4 py-3"
           onPress={() => loadCategories()}
         >
-          <Text className="font-semibold text-[#061324]">{t("common.retry")}</Text>
+          <Text className="font-semibold text-white">{t("common.retry")}</Text>
         </Pressable>
       </View>
     );
@@ -197,10 +198,10 @@ export default function CategoriesScreen() {
 
         <Pressable
           onPress={() => setIsCreateCategoryModalVisible(true)}
-          className="mt-4 flex-row items-center justify-center rounded-2xl bg-app-accentBlue px-4 py-3"
+          className="mt-4 flex-row items-center justify-center rounded-2xl bg-app-actionFill px-4 py-3"
         >
-          <AppIcon name="Plus" color="#061324" size={18} />
-          <Text className="ml-2 text-base font-bold text-[#061324]">{t("categories.actions.create")}</Text>
+          <AppIcon name="Plus" color="#FFFFFF" size={18} />
+          <Text className="ml-2 text-base font-bold text-white">{t("categories.actions.create")}</Text>
         </Pressable>
       </View>
 
@@ -221,7 +222,7 @@ export default function CategoriesScreen() {
               className="h-10 w-10 items-center justify-center rounded-full"
               style={{ backgroundColor: `${item.color}22` }}
             >
-              <AppIcon name={item.icon} color={item.color || APP_COLORS.actionPrimary} size={18} />
+              <AppIcon name={item.icon} color={item.color || themeColors.actionPrimary} size={18} />
             </View>
 
             <View className="ml-3 flex-1">

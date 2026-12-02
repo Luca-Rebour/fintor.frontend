@@ -3,7 +3,7 @@ import { Platform, Pressable, Text, View } from "react-native";
 import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import { AppBottomSheetModal } from "./AppBottomSheetModal";
 
-type AppDatePickerProps = {
+export type AppDatePickerProps = {
 	label: string;
 	value: string;
 	placeholder: string;

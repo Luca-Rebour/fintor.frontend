@@ -37,6 +37,16 @@
 
 Current API calls in `services/auth.service.ts` now use this env variable.
 
+## PWA and Web Push
+
+Build the web app with `npx expo export --platform web`. Serve the output from the root of an HTTPS origin. When the API is on the same origin, set `EXPO_PUBLIC_API_BASE_URL=/api` at build time. The backend can serve the export by setting `Pwa__Root` to its directory. `http://localhost` works for desktop development.
+
+- On iOS or iPadOS 16.4 or later, add Fintor to the Home Screen and open it from its icon.
+- On Android, open Fintor in a Web Push-compatible browser such as Chrome and install it from the browser menu.
+- Sign in and open **Settings → Notification Preferences**, then enable notifications and select **Send test notification**. Options apply to the current installation.
+
+The service worker handles push events and does not cache authentication or financial data.
+
 ## API endpoints used
 
 With `EXPO_PUBLIC_API_BASE_URL`, services call these routes:
@@ -47,6 +57,19 @@ With `EXPO_PUBLIC_API_BASE_URL`, services call these routes:
 - `GET /goals`
 - `GET /profile`
 - `GET /transactions`
+
+## Session persistence
+
+Web sign-in remembers the session by default. Secure, same-origin API deployments
+use the existing HttpOnly session cookie. Other deployments store the bearer token
+in localStorage; opting out of remember session uses sessionStorage, which survives
+reloads within the current tab. Native apps continue to use Expo SecureStore.
+Sign-out clears stored tokens, and session restoration clears tokens rejected with
+HTTP 401. Temporary API errors keep credentials available for retry. Stored JWTs
+still expire according to the backend token lifetime; storage does not renew them.
+Browser privacy settings that disable storage limit the session to the current page.
+
+Run `npm run test:auth` for session restoration and sign-out regression tests.
 
 ## Internationalization (i18n)
 

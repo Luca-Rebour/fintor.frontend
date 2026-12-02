@@ -1,6 +1,7 @@
-import { buildApiUrl } from "../constants/env";
+import { API_BASE_URL, buildApiUrl } from "../constants/env";
 import { mapApiError } from "../mappers/map-api-error";
 import { getAuthToken } from "./token.storage";
+import { Platform } from "react-native";
 
 type HttpMethod = "GET" | "POST" | "PUT" | "DELETE";
 
@@ -18,6 +19,11 @@ function setAuthTokenProvider(provider: AuthTokenProvider) {
   authTokenProvider = provider;
 }
 
+export function supportsPersistentWebSession(): boolean {
+  return Platform.OS === "web" && typeof window !== "undefined" && window.isSecureContext && Boolean(API_BASE_URL) &&
+    new URL(buildApiUrl("/auth/me"), window.location.href).origin === window.location.origin;
+}
+
 async function buildHeaders(
   headers?: Record<string, string>,
 ): Promise<Record<string, string>> {
@@ -25,6 +31,9 @@ async function buildHeaders(
 
   return {
     "Content-Type": "application/json",
+    ...(/^https:\/\/[^/]+\.ngrok-free\.(app|dev)(\/|$)/i.test(API_BASE_URL)
+      ? { "ngrok-skip-browser-warning": "1" } : {}),
+    ...(supportsPersistentWebSession() ? { "X-Fintor-Web-Session": "1" } : {}),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(headers ?? {}),
   };

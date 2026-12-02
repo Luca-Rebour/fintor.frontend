@@ -1,4 +1,4 @@
-import { APP_COLORS } from "../../constants/colors";
+import { useAppTheme } from "../shared/app-theme";
 import { Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { RecurringTransactionApiDTO } from "../../types/recurring";
@@ -24,6 +24,7 @@ function formatAmount(amount: number, currencyCode: string, transactionType: Tra
 }
 
 export function RecurringAdminItem({ transaction, onEdit, onDelete }: RecurringAdminItemProps) {
+  const { colors: themeColors } = useAppTheme();
   const { t } = useTranslation();
   const frequencyLabelByValue: Record<number, string> = {
     [Frequency.Daily]: t("recurringAdmin.item.frequency.daily"),
@@ -50,10 +51,10 @@ export function RecurringAdminItem({ transaction, onEdit, onDelete }: RecurringA
 
   function getIconPalette(iconName: string | null): { wrapper: string; icon: string } {
     const palettes = [
-      { wrapper: "border-app-danger/40 bg-app-danger/20", icon: APP_COLORS.danger },
-      { wrapper: "border-app-success/40 bg-app-success/20", icon: APP_COLORS.success },
-      { wrapper: "border-app-accentBlue/40 bg-app-accentBlue/20", icon: APP_COLORS.actionPrimary },
-      { wrapper: "border-app-accentPurple/40 bg-app-accentPurple/20", icon: APP_COLORS.actionSecondary },
+      { wrapper: "border-app-danger/40 bg-app-danger/20", icon: themeColors.danger },
+      { wrapper: "border-app-success/40 bg-app-success/20", icon: themeColors.success },
+      { wrapper: "border-app-accentBlue/40 bg-app-accentBlue/20", icon: themeColors.actionPrimary },
+      { wrapper: "border-app-accentPurple/40 bg-app-accentPurple/20", icon: themeColors.actionSecondary },
     ];
 
     const key = String(iconName || "walletcards");
@@ -87,7 +88,7 @@ export function RecurringAdminItem({ transaction, onEdit, onDelete }: RecurringA
           {formatAmount(transaction.amount, transaction.currencyCode || "USD", transaction.transactionType)}
         </Text>
         <Pressable onPress={() => onEdit(transaction)} className="mt-1 h-6 w-6 items-center justify-center rounded-full bg-app-border">
-          <AppIcon name="Pencil" size={12} color={APP_COLORS.textMuted} />
+          <AppIcon name="Pencil" size={12} color={themeColors.textMuted} />
         </Pressable>
       </View>
     </Pressable>

@@ -1,6 +1,7 @@
 import { apiDelete, apiGet, apiPost, apiPut } from "./api.client";
 import { getAuthUserSnapshot, loadAuthenticatedUser } from "./auth.service";
 import { getExchangeRateForCurrencies } from "./currencies.service";
+import { getTransactionsData } from "./transactions.service";
 import {
   CreateRecurringTransactionInput,
   RecurringPendingApprovalApiDTO,
@@ -23,6 +24,7 @@ let recurringTransactionsStore: RecurringTransactionsData = {
 };
 
 const recurringTransactionsObservers = new Set<RecurringTransactionsObserver>();
+let approvalRevision = 0;
 
 function toRecurringSnapshot(data: RecurringTransactionsData): RecurringTransactionsData {
   return {
@@ -112,10 +114,13 @@ function toApiUpsertPayload(input: CreateRecurringTransactionInput): CreateRecur
 }
 
 export async function getRecurringTransactionsData(): Promise<RecurringTransactionsData> {
+  const revision = approvalRevision;
   const [recurringTransactionsResponse, pendingApprovalsResponse] = await Promise.all([
     apiGet<RecurringTransactionsResponse>(RECURRING_ENDPOINT_PATH),
     apiGet<PendingApprovalsResponse>(RECURRING_PENDING_ACTIONS_PATH),
   ]);
+
+  if (revision !== approvalRevision) return getRecurringTransactionsSnapshot();
 
   const data: RecurringTransactionsData = {
     recurringTransactions: recurringTransactionsResponse,
@@ -169,7 +174,19 @@ async function getLoggedUserBaseCurrencyCode(): Promise<string> {
   return "USD";
 }
 
-export async function confirmPendingRecurringApproval(approvalId: string, sourceCurrencyCode: string): Promise<void> {
+function removeHandledApproval(approvalId: string) {
+  approvalRevision++;
+  setRecurringTransactionsStore({
+    ...recurringTransactionsStore,
+    pendingApprovals: recurringTransactionsStore.pendingApprovals.filter((approval) => approval.id !== approvalId),
+  });
+}
+
+export async function confirmPendingRecurringApproval(
+  approvalId: string,
+  sourceCurrencyCode: string,
+  transactionDate?: string,
+): Promise<void> {
   const encodedId = ensurePendingApprovalId(approvalId);
   const sourceCurrency = String(sourceCurrencyCode ?? "").trim().toUpperCase();
 
@@ -180,8 +197,10 @@ export async function confirmPendingRecurringApproval(approvalId: string, source
   const baseCurrencyCode = await getLoggedUserBaseCurrencyCode();
   const exchangeRate = await getExchangeRateForCurrencies(sourceCurrency, baseCurrencyCode);
 
-  await apiPost<unknown>(`${RECURRING_PENDING_ACTIONS_PATH}/${encodedId}/approve`, exchangeRate ?? null);
-  await refreshRecurringTransactionsData();
+  const dateQuery = transactionDate ? `?transactionDate=${encodeURIComponent(transactionDate)}` : "";
+  await apiPost<unknown>(`${RECURRING_PENDING_ACTIONS_PATH}/${encodedId}/approve${dateQuery}`, exchangeRate ?? null);
+  removeHandledApproval(approvalId);
+  void getTransactionsData();
 }
 
 export async function reschedulePendingRecurringApproval(approvalId: string, dueDate: string): Promise<void> {
@@ -196,7 +215,7 @@ export async function reschedulePendingRecurringApproval(approvalId: string, due
 export async function cancelPendingRecurringApproval(approvalId: string): Promise<void> {
   const encodedId = ensurePendingApprovalId(approvalId);
   await apiPost<unknown>(`${RECURRING_PENDING_ACTIONS_PATH}/${encodedId}/cancel`, {});
-  await refreshRecurringTransactionsData();
+  removeHandledApproval(approvalId);
 }
 
 export async function createRecurringTransaction(

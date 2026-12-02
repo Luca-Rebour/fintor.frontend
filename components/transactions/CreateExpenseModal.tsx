@@ -1,4 +1,4 @@
-import { APP_COLORS } from "../../constants/colors";
+import { useAppTheme } from "../shared/app-theme";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -65,6 +65,7 @@ function SelectField({
   value: string;
   onPress: () => void;
 }) {
+  const { colors: themeColors } = useAppTheme();
   return (
     <View className="mt-3">
       <Text className="text-app-textSecondary text-xs uppercase mb-2">{label}</Text>
@@ -73,7 +74,7 @@ function SelectField({
         className="bg-app-surface border border-app-border rounded-xl px-3 py-3 flex-row items-center justify-between"
       >
         <Text className="text-app-textPrimary text-sm">{value}</Text>
-        <AppIcon name="ChevronDown" size={16} color={APP_COLORS.textSecondary} />
+        <AppIcon name="ChevronDown" size={16} color={themeColors.textSecondary} />
       </Pressable>
     </View>
   );
@@ -84,6 +85,7 @@ export function CreateExpenseModal({
   onClose,
   onCreateExpense,
 }: CreateExpenseModalProps) {
+  const { colors: themeColors } = useAppTheme();
   const { t } = useTranslation();
   const [accountOptions, setAccountOptions] = useState<AccountOption[]>([]);
   const [categoryOptions, setCategoryOptions] = useState<CategoryOption[]>([]);
@@ -224,7 +226,7 @@ export function CreateExpenseModal({
             <View className="px-5 pt-4 pb-3 border-b border-app-border flex-row items-center justify-between">
               <Text className="text-app-textPrimary text-xl font-bold">{t("transactions.createExpense.title")}</Text>
               <Pressable onPress={handleClose} className="p-1">
-                <AppIcon name="X" size={18} color={APP_COLORS.textSecondary} />
+                <AppIcon name="X" size={18} color={themeColors.textSecondary} />
               </Pressable>
             </View>
 
@@ -245,7 +247,7 @@ export function CreateExpenseModal({
               }}
               keyboardType="decimal-pad"
               placeholder={t("transactions.placeholders.amount")}
-              placeholderTextColor={APP_COLORS.textMuted}
+              placeholderTextColor={themeColors.textMuted}
               className="bg-app-surface border border-app-border rounded-xl px-3 py-3 text-app-textPrimary"
             />
             {amountError ? <Text className="text-red-400 text-xs mt-2">{amountError}</Text> : null}
@@ -255,7 +257,7 @@ export function CreateExpenseModal({
               value={description}
               onChangeText={setDescription}
               placeholder={t("transactions.placeholders.addDetails")}
-              placeholderTextColor={APP_COLORS.textMuted}
+              placeholderTextColor={themeColors.textMuted}
               className="bg-app-surface border border-app-border rounded-xl px-3 py-3 text-app-textPrimary"
             />
 
@@ -281,7 +283,7 @@ export function CreateExpenseModal({
             <View className="px-5 py-4 border-t border-app-border">
               <Pressable
                 onPress={handleCreate}
-                className="items-center justify-center py-4 rounded-2xl bg-app-danger"
+                className="items-center justify-center py-4 rounded-2xl bg-app-dangerFill"
               >
                 <Text className="text-white text-base font-bold">{t("transactions.createExpense.createButton")}</Text>
               </Pressable>
@@ -325,7 +327,7 @@ export function CreateExpenseModal({
                 <Text className={`text-sm ${isSelected ? "text-app-primary font-semibold" : "text-app-textPrimary"}`}>
                   {optionLabel}
                 </Text>
-                {isSelected ? <AppIcon name="Check" size={16} color={APP_COLORS.actionPrimary} /> : null}
+                {isSelected ? <AppIcon name="Check" size={16} color={themeColors.actionPrimary} /> : null}
               </Pressable>
             );
           })}

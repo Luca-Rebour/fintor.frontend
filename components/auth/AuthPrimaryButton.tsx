@@ -12,10 +12,10 @@ type AuthPrimaryButtonProps = {
 
 export function AuthPrimaryButton({ label, colors, iconRight, onPress, disabled }: AuthPrimaryButtonProps) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} className="overflow-hidden rounded-full disabled:opacity-70">
+    <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled} className="overflow-hidden rounded-xl disabled:opacity-70">
       <LinearGradient colors={colors} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }}>
         <View className="h-14 flex-row items-center justify-center">
-          <Text className="text-lg font-bold text-app-textPrimary">{label}</Text>
+          <Text className="text-base font-semibold text-white">{label}</Text>
           {iconRight ? <View className="ml-2">{iconRight}</View> : null}
         </View>
       </LinearGradient>

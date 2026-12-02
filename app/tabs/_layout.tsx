@@ -1,47 +1,55 @@
-import { APP_COLORS } from "../../constants/colors";
+import { useAppTheme } from "../../components/shared/app-theme";
 import { Redirect, Tabs, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { useTranslation } from "react-i18next";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppIcon } from "../../components/shared/AppIcon";
-import { AppBottomSheetModal } from "../../components/shared/AppBottomSheetModal";
+import { ActionMenuRow } from "../../components/shared/ActionMenuContent";
+import { BottomActionMenu } from "../../components/shared/BottomActionMenu";
 
-import { getStoredJwt, loadAuthenticatedUser } from "../../services/auth.service";
+import { loadAuthenticatedUser } from "../../services/auth.service";
+
+const secondaryScreenOptions = {
+  tabBarButton: () => null,
+  tabBarItemStyle: { display: "none" } as const,
+};
 
 export default function ProtectedTabsLayout() {
+  const { colors: themeColors } = useAppTheme();
   const { t } = useTranslation();
+  const { bottom } = useSafeAreaInsets();
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isMoreMenuVisible, setIsMoreMenuVisible] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
+    let active = true;
     async function checkAuth() {
       try {
-        const token = await getStoredJwt();
-        setIsAuthenticated(Boolean(token));
-
-        if (token) {
-          await loadAuthenticatedUser();
-        }
+        const user = await loadAuthenticatedUser();
+        if (active) setIsAuthenticated(Boolean(user));
+      } catch {
+        if (active) setIsAuthenticated(false);
       } finally {
-        setIsCheckingAuth(false);
+        if (active) setIsCheckingAuth(false);
       }
     }
 
     checkAuth();
+    return () => { active = false; };
   }, []);
 
   if (isCheckingAuth) {
     return (
       <View className="flex-1 items-center justify-center bg-app-bgPrimary">
-        <ActivityIndicator size="large" color={APP_COLORS.actionPrimary} />
+        <ActivityIndicator size="large" color={themeColors.actionPrimary} />
       </View>
     );
   }
@@ -58,186 +66,124 @@ export default function ProtectedTabsLayout() {
     setIsMoreMenuVisible(false);
   }
 
-  function navigateToTab(tabPath: string) {
+  function navigateToTab(tabPath: "/tabs/reports" | "/tabs/categories" | "/tabs/profile") {
     closeMoreMenu();
-    router.push(tabPath as any);
+    router.navigate(tabPath);
   }
 
   return (
     <>
       <Tabs
+        backBehavior="history"
         screenOptions={{
           headerShown: false,
-          tabBarActiveTintColor: APP_COLORS.actionPrimary,
-          tabBarInactiveTintColor: APP_COLORS.textSecondary,
+          tabBarActiveTintColor: themeColors.actionPrimary,
+          tabBarInactiveTintColor: themeColors.textSecondary,
           tabBarStyle: {
-            backgroundColor: APP_COLORS.surfaceCard,
-            borderTopWidth: 0,
-            paddingTop: 6,
+            backgroundColor: themeColors.surfaceCard,
+            borderTopWidth: 1,
+            borderTopColor: themeColors.border,
+            height: 66 + bottom,
+            paddingTop: 5,
+            paddingBottom: bottom + 6,
           },
           tabBarLabelStyle: {
             fontSize: 11,
             fontWeight: "600",
+            marginTop: 2,
           },
         }}
       >
         <Tabs.Screen
           name="home"
           options={{
-            title: t("tabs.home"),
-            tabBarIcon: ({ color, size }) => (
-              <AppIcon name="House" color={color} size={size} />
+            title: t("navigation.overview"),
+            tabBarIcon: ({ color, focused, size }) => (
+              <View className={focused ? "h-7 w-12 items-center justify-center rounded-xl bg-app-primary/10" : "h-7 w-12 items-center justify-center"}>
+                <AppIcon name="LayoutDashboard" color={color} size={size} />
+              </View>
             ),
           }}
         />
-
         <Tabs.Screen
           name="transactions"
           options={{
-            title: t("tabs.transactions"),
-            tabBarIcon: ({ color, size }) => (
-              <AppIcon name="arrow-left-right" color={color} size={size} />
+            title: t("navigation.activity"),
+            tabBarIcon: ({ color, focused, size }) => (
+              <View className={focused ? "h-7 w-12 items-center justify-center rounded-xl bg-app-primary/10" : "h-7 w-12 items-center justify-center"}>
+                <AppIcon name="ArrowLeftRight" color={color} size={size} />
+              </View>
             ),
           }}
         />
-
+        <Tabs.Screen
+          name="accounts"
+          options={{
+            title: t("tabs.accounts"),
+            tabBarIcon: ({ color, focused, size }) => (
+              <View className={focused ? "h-7 w-12 items-center justify-center rounded-xl bg-app-primary/10" : "h-7 w-12 items-center justify-center"}>
+                <AppIcon name="Wallet" color={color} size={size} />
+              </View>
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="goals"
+          options={{
+            title: t("navigation.plan"),
+            tabBarIcon: ({ color, focused, size }) => (
+              <View className={focused ? "h-7 w-12 items-center justify-center rounded-xl bg-app-primary/10" : "h-7 w-12 items-center justify-center"}>
+                <AppIcon name="Target" color={color} size={size} />
+              </View>
+            ),
+          }}
+        />
         <Tabs.Screen
           name="more"
           options={{
             title: t("tabs.more"),
-            tabBarButton: () => (
+            tabBarButton: ({ style }) => (
               <Pressable
+                style={style}
                 onPress={openMoreMenu}
                 accessibilityRole="button"
                 accessibilityLabel={t("tabs.openMoreTabOptions")}
-                className="-mt-2 items-center"
+                accessibilityState={{ expanded: isMoreMenuVisible }}
+                className="items-center justify-center"
               >
-                <View className="h-14 w-14 items-center justify-center rounded-full bg-app-accentBlue">
-                  <AppIcon name="Ellipsis" color={APP_COLORS.surfacePrimary} size={24} />
+                <View className="h-7 w-12 items-center justify-center">
+                  <AppIcon name="Ellipsis" color={themeColors.textSecondary} size={22} />
                 </View>
-                <Text className="mt-1 text-[11px] font-semibold text-app-textSecondary">{t("tabs.more")}</Text>
+                <Text className="mt-0.5 text-[11px] font-semibold text-app-textSecondary">{t("tabs.more")}</Text>
               </Pressable>
             ),
           }}
           listeners={{
-            tabPress: () => {
+            tabPress: (event) => {
+              event.preventDefault();
               openMoreMenu();
             },
           }}
         />
 
-        <Tabs.Screen
-          name="recurringTransactions"
-          options={{
-            href: null,
-          }}
-        />
-
-        <Tabs.Screen
-          name="recurringAdmin"
-          options={{
-            href: null,
-          }}
-        />
-
-        <Tabs.Screen
-          name="goalTransactions"
-          options={{
-            href: null,
-          }}
-        />
-
-        <Tabs.Screen
-          name="accounts"
-          options={{
-            title: t("tabs.accounts"),
-            tabBarIcon: ({ color, size }) => (
-              <AppIcon name="CreditCard" color={color} size={size} />
-            ),
-          }}
-        />
-
-        <Tabs.Screen
-          name="accountDetails"
-          options={{
-            href: null,
-          }}
-        />
-
-        <Tabs.Screen
-          name="changePassword"
-          options={{
-            href: null,
-          }}
-        />
-
-        <Tabs.Screen
-          name="notificationPreferences"
-          options={{
-            href: null,
-          }}
-        />
-
-        <Tabs.Screen
-          name="goals"
-          options={{
-            href: null,
-          }}
-        />
-
-        <Tabs.Screen
-          name="categories"
-          options={{
-            href: null,
-          }}
-        />
-
-        <Tabs.Screen
-          name="profile"
-          options={{
-            title: t("tabs.profile"),
-            tabBarIcon: ({ color, size }) => (
-              <AppIcon name="User" color={color} size={size} />
-            ),
-          }}
-        />
+        <Tabs.Screen name="reports" options={secondaryScreenOptions} />
+        <Tabs.Screen name="recurringTransactions" options={secondaryScreenOptions} />
+        <Tabs.Screen name="recurringAdmin" options={secondaryScreenOptions} />
+        <Tabs.Screen name="goalTransactions" options={secondaryScreenOptions} />
+        <Tabs.Screen name="accountDetails" options={secondaryScreenOptions} />
+        <Tabs.Screen name="changePassword" options={secondaryScreenOptions} />
+        <Tabs.Screen name="notificationPreferences" options={secondaryScreenOptions} />
+        <Tabs.Screen name="categories" options={secondaryScreenOptions} />
+        <Tabs.Screen name="profile" options={secondaryScreenOptions} />
       </Tabs>
 
-      <AppBottomSheetModal visible={isMoreMenuVisible} onClose={closeMoreMenu} snapPoints={["32%"]} debugName="Tabs:MoreMenu">
-          <View className="rounded-2xl bg-app-bgSecondary p-4">
-            <TouchableOpacity
-              className="mb-2 flex-row items-center rounded-xl bg-app-border px-3 py-3"
-              onPress={() => navigateToTab("/tabs/recurringTransactions")}
-            >
-              <AppIcon name="Calendar" color={APP_COLORS.actionPrimary} size={18} />
-              <Text className="ml-2 text-base font-medium text-white">{t("tabs.recurringTransactions")}</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              className="flex-row items-center rounded-xl bg-app-border px-3 py-3 text-3xl"
-              onPress={() => navigateToTab("/tabs/recurringAdmin")}
-            >
-              <AppIcon name="Settings" color={APP_COLORS.actionPrimary} size={18} />
-              <Text className="ml-2 text-base font-medium text-white">{t("tabs.manageRecurring")}</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              className="mt-2 flex-row items-center rounded-xl bg-app-border px-3 py-3"
-              onPress={() => navigateToTab("/tabs/goals")}
-            >
-              <AppIcon name="Target" color={APP_COLORS.actionPrimary} size={18} />
-              <Text className="ml-2 text-base font-medium text-white">{t("tabs.goals")}</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              className="mt-2 flex-row items-center rounded-xl bg-app-border px-3 py-3"
-              onPress={() => navigateToTab("/tabs/categories")}
-            >
-              <AppIcon name="Tag" color={APP_COLORS.actionPrimary} size={18} />
-              <Text className="ml-2 text-base font-medium text-white">{t("tabs.categories")}</Text>
-            </TouchableOpacity>
-          </View>
-      </AppBottomSheetModal>
+      <BottomActionMenu visible={isMoreMenuVisible} title={t("tabs.more")} onClose={closeMoreMenu}>
+        <View className="gap-1 px-3 py-2">
+          <ActionMenuRow icon="ChartNoAxesColumn" label={t("navigation.reports")} onPress={() => navigateToTab("/tabs/reports")} />
+          <ActionMenuRow icon="Tag" label={t("tabs.categories")} onPress={() => navigateToTab("/tabs/categories")} />
+          <ActionMenuRow icon="Settings" label={t("navigation.settings")} onPress={() => navigateToTab("/tabs/profile")} />
+        </View>
+      </BottomActionMenu>
     </>
   );
 }

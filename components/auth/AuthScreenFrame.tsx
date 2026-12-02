@@ -3,7 +3,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { APP_GRADIENTS } from "../../constants/colors";
+import { useAppTheme } from "../shared/app-theme";
 
 type AuthScreenFrameProps = {
   variant: "login" | "signup";
@@ -11,8 +11,10 @@ type AuthScreenFrameProps = {
 };
 
 export function AuthScreenFrame({ variant, children }: AuthScreenFrameProps) {
-  const backgroundColors =
-    variant === "login" ? APP_GRADIENTS.surfaceDark : APP_GRADIENTS.surfaceViolet;
+  const { colors } = useAppTheme();
+  const backgroundColors = variant === "login"
+    ? [colors.surfacePrimary, colors.surfaceCard] as const
+    : [colors.surfaceCard, colors.surfacePrimary] as const;
 
   return (
     <View className="flex-1">
@@ -24,7 +26,7 @@ export function AuthScreenFrame({ variant, children }: AuthScreenFrameProps) {
           <ScrollView
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
-            contentContainerClassName="min-h-full px-6 py-6"
+            contentContainerClassName="mx-auto min-h-full w-full max-w-md px-6 py-8"
           >
             {children}
           </ScrollView>

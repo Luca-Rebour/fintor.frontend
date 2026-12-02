@@ -1,10 +1,9 @@
-import { APP_COLORS } from "../../constants/colors";
+import { useAppTheme } from "../../components/shared/app-theme";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { resolveApiErrorMessage } from "../../i18n/resolve-api-error-message";
-import { showErrorToast, showSuccessToast } from "../../components/shared/toast";
+import { showSuccessToast } from "../../components/shared/toast";
 
 import { AccountListCard } from "../../components/accounts/AccountListCard";
 import { AccountsHeader } from "../../components/accounts/AccountsHeader";
@@ -33,6 +32,7 @@ function formatCurrency(amount: number, currencyCode: string) {
 }
 
 export default function AccountsScreen() {
+  const { colors: themeColors } = useAppTheme();
   const { t } = useTranslation();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
@@ -87,43 +87,17 @@ export default function AccountsScreen() {
   }
 
   async function handleCreateAccount(payload: Omit<CreateAccountDTO, "exchangeRate">) {
-    try {
-      const normalizedInitialBalance = Number(payload.initialBalance);
-
-      if (!Number.isFinite(normalizedInitialBalance)) {
-        showErrorToast(t("accounts.errors.genericTitle"), t("accounts.errors.invalidInitialBalance"));
-        return;
-      }
-
-      const accountCurrencyCode = payload.currencyCode.trim().toUpperCase() || "USD";
-      const userBaseCurrencyCode = getUserBaseCurrencyCode();
-
-      let exchangeRate = 1;
-      if (accountCurrencyCode !== userBaseCurrencyCode) {
-        const resolvedRate = await getExchangeRateForCurrencies(accountCurrencyCode, userBaseCurrencyCode);
-
-        if (resolvedRate === null) {
-          showErrorToast(t("accounts.errors.genericTitle"), t("accounts.errors.exchangeRateUnavailable"));
-          return;
-        }
-
-        exchangeRate = resolvedRate;
-      }
-
-      await createAccount({
-        ...payload,
-        initialBalance: normalizedInitialBalance,
-        currencyCode: accountCurrencyCode,
-        exchangeRate,
-      });
-
-      setIsCreateAccountModalVisible(false);
-      await loadAccounts(false);
-      showSuccessToast(t("accounts.success.accountCreatedTitle"), t("accounts.success.accountCreatedMessage"));
-    } catch (createError) {
-      const message = resolveApiErrorMessage(createError, t, "accounts.errors.createAccountFailed");
-      showErrorToast(t("accounts.errors.genericTitle"), message);
+    const userBaseCurrencyCode = getUserBaseCurrencyCode();
+    let exchangeRate = 1;
+    if (payload.initialBalance > 0 && payload.currencyCode !== userBaseCurrencyCode) {
+      const resolvedRate = await getExchangeRateForCurrencies(payload.currencyCode, userBaseCurrencyCode);
+      if (resolvedRate === null) throw new Error(t("accounts.errors.exchangeRateUnavailable"));
+      exchangeRate = resolvedRate;
     }
+
+    await createAccount({ ...payload, exchangeRate });
+    await loadAccounts(false);
+    showSuccessToast(t("accounts.success.accountCreatedTitle"), t("accounts.success.accountCreatedMessage"));
   }
 
   useEffect(() => {
@@ -137,7 +111,7 @@ export default function AccountsScreen() {
 
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color={APP_COLORS.actionPrimary} />
+          <ActivityIndicator size="large" color={themeColors.actionPrimary} />
         </View>
       ) : (
         <FlatList

@@ -28,7 +28,7 @@ export function RecurringTypeToggle({ value, onChange }: RecurringTypeToggleProp
           <Pressable
             key={option.value}
             onPress={() => onChange(option.value)}
-            className={`flex-1 rounded-full px-4 py-2.5 ${isActive ? "bg-app-accentBlue" : "bg-transparent"}`}
+            className={`flex-1 rounded-full px-4 py-2.5 ${isActive ? "bg-app-actionFill" : "bg-transparent"}`}
           >
             <Text
               className={`text-center text-sm font-semibold ${

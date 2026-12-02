@@ -44,8 +44,8 @@ export function GoalTargetCard({ goal, onPress }: GoalTargetCardProps) {
     });
   })();
 
-  return (
-    <Pressable className="rounded-3xl border border-app-border bg-app-surface p-4" onPress={() => onPress?.(goal)}>
+  const content = (
+    <>
       <View className="flex-row items-center justify-between">
         <View className="flex-row items-center gap-3">
           <View
@@ -96,6 +96,13 @@ export function GoalTargetCard({ goal, onPress }: GoalTargetCardProps) {
       <Text className="mt-2 text-right text-xs text-app-textSecondary">
         Target: {targetDateLabel}
       </Text>
-    </Pressable>
+    </>
   );
+
+  const className = "rounded-3xl border border-app-border bg-app-surface p-4";
+  return onPress ? (
+    <Pressable accessibilityRole="button" accessibilityLabel={goal.title} className={className} onPress={() => onPress(goal)}>
+      {content}
+    </Pressable>
+  ) : <View className={className}>{content}</View>;
 }

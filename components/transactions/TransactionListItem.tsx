@@ -1,3 +1,4 @@
+import { useAppTheme } from "../shared/app-theme";
 import { APP_COLORS } from "../../constants/colors";
 import { useMemo, useRef } from "react";
 import { Animated, PanResponder, Pressable, Text, View } from "react-native";
@@ -17,7 +18,7 @@ type TransactionListItemProps = {
   displayCurrencyCode?: string;
 };
 
-function getNeonBackgroundColor(color?: string, alpha = 0.2) {
+function getCategoryTint(color?: string, alpha = 0.12) {
   const hex = (color ?? "").trim();
 
   if (/^#([0-9a-fA-F]{3})$/.test(hex)) {
@@ -42,7 +43,7 @@ function getNeonBackgroundColor(color?: string, alpha = 0.2) {
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
   }
 
-  return "rgba(24, 200, 255, 0.2)";
+  return "rgba(36, 79, 186, 0.10)";
 }
 
 function TransactionExpandedDetails({
@@ -118,6 +119,7 @@ export function TransactionListItem({
   displayAmount,
   displayCurrencyCode,
 }: TransactionListItemProps) {
+  const { colors: themeColors } = useAppTheme();
   const { t } = useTranslation();
   const SWIPE_TRIGGER_DISTANCE = 72;
   const translateX = useRef(new Animated.Value(0)).current;
@@ -177,14 +179,14 @@ export function TransactionListItem({
     [onSwipeGestureChange, onSwipeLeft, transaction.id, translateX],
   );
 
-  const color = transaction.categoryColor || APP_COLORS.actionPrimary;
+  const color = transaction.categoryColor || themeColors.actionPrimary;
   const categoryLabel = transaction.categoryName?.trim() || t("transactions.labels.otherCategory");
   const accountLabel = transaction.accountName?.trim() || t("transactions.labels.mainAccount");
   const currencyCode = displayCurrencyCode?.trim().toUpperCase() || transaction.currencyCode?.trim().toUpperCase() || "USD";
   const amountToDisplay = Number.isFinite(displayAmount) ? Math.abs(displayAmount as number) : Math.abs(transaction.amount);
 
   return (
-    <View className="mb-3 overflow-hidden rounded-2xl border border-app-border bg-app-surface">
+    <View className="mb-3 overflow-hidden rounded-2xl border border-app-border bg-app-card">
       <Animated.View
         pointerEvents="none"
         style={{
@@ -193,14 +195,14 @@ export function TransactionListItem({
           right: 0,
           bottom: 0,
           width: 110,
-          backgroundColor: APP_COLORS.danger,
+          backgroundColor: APP_COLORS.dangerDark,
           alignItems: "center",
           justifyContent: "center",
           opacity: deleteRevealOpacity,
         }}
       >
         <Animated.View style={{ transform: [{ scale: deleteRevealScale }] }}>
-          <AppIcon name="Trash2" size={22} color={APP_COLORS.textPrimary} />
+          <AppIcon name="Trash2" size={22} color={APP_COLORS.onAction} />
         </Animated.View>
       </Animated.View>
 
@@ -209,6 +211,8 @@ export function TransactionListItem({
         style={{ transform: [{ translateX }] }}
       >
       <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: isExpanded }}
         onPress={() => onToggle(transaction.id)}
         className="py-5 px-4 flex-row items-center"
       >
@@ -219,14 +223,14 @@ export function TransactionListItem({
             borderRadius: 999,
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: getNeonBackgroundColor(color),
+            backgroundColor: getCategoryTint(color),
             marginRight: 10,
           }}
         >
           
           <AppIcon
             name={transaction.icon as any}
-            color={transaction.categoryColor || APP_COLORS.actionPrimary}
+            color={transaction.categoryColor || themeColors.actionPrimary}
             size={20}
           />
         </View>
@@ -250,8 +254,8 @@ export function TransactionListItem({
 
         <View style={{ width: 90, alignItems: "flex-end" }}>
           <Text
-            className={`text-base font-semibold ${
-              transaction.transactionType == 1 ? "text-red-500" : "text-green-500"
+            className={`text-base font-semibold tabular-nums ${
+              transaction.transactionType == 1 ? "text-app-danger" : "text-app-success"
             }`}
           >
             {transaction.transactionType == 1 ? "-" : "+"}

@@ -1,9 +1,11 @@
+import { useAppTheme } from "../shared/app-theme";
 import { APP_COLORS } from "../../constants/colors";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { AppIcon } from "../shared/AppIcon";
-import { AppBottomSheetModal } from "../shared/AppBottomSheetModal";
+import { ActionMenuRow } from "../shared/ActionMenuContent";
+import { BottomActionMenu } from "../shared/BottomActionMenu";
 
 type TransactionActionButtonsProps = {
   onAddExpense?: () => void;
@@ -18,6 +20,7 @@ export function TransactionActionButtons({
   onAddCategory,
   onMenuOpen,
 }: TransactionActionButtonsProps) {
+  const { colors: themeColors } = useAppTheme();
   const { t } = useTranslation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -30,57 +33,30 @@ export function TransactionActionButtons({
     <>
       <View className="absolute bottom-6 right-4 items-end">
         <Pressable
-          onPress={() =>
-            setIsMenuOpen((previous) => {
-              const nextValue = !previous;
-              if (nextValue) {
-                onMenuOpen?.();
-              }
-              return nextValue;
-            })
-          }
-          style={{ backgroundColor: APP_COLORS.actionPrimary }}
+          onPress={() => {
+            setIsMenuOpen(true);
+            onMenuOpen?.();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={t("transactions.actions.menuTitle")}
+          style={{ backgroundColor: themeColors.actionFill }}
           className="h-16 w-16 items-center justify-center rounded-full border border-app-border"
         >
-          <AppIcon name="Plus" size={26} color={APP_COLORS.textPrimary} />
+          <AppIcon name="Plus" size={26} color={APP_COLORS.onAction} />
         </Pressable>
       </View>
 
-      <AppBottomSheetModal
+      <BottomActionMenu
         visible={isMenuOpen}
+        title={t("transactions.actions.menuTitle")}
         onClose={() => setIsMenuOpen(false)}
-        snapPoints={["34%"]}
-        debugName="Transactions:ActionsMenu"
       >
-        <View className="px-4 py-3 border-b border-app-border">
-          <Text className="text-base font-semibold text-app-textPrimary">{t("transactions.actions.menuTitle")}</Text>
+        <View className="gap-1 px-3 py-2">
+          <ActionMenuRow icon="DollarSign" color={themeColors.success} label={t("transactions.actions.addIncome")} onPress={() => handleActionPress(onAddIncome)} />
+          <ActionMenuRow icon="CircleMinus" color={themeColors.danger} label={t("transactions.actions.addExpense")} onPress={() => handleActionPress(onAddExpense)} />
+          <ActionMenuRow icon="Tag" label={t("transactions.actions.addCategory")} onPress={() => handleActionPress(onAddCategory)} />
         </View>
-        <View className="px-3 py-2">
-          <Pressable
-            onPress={() => handleActionPress(onAddIncome)}
-            className="px-4 py-3.5 min-h-14 flex-row items-center rounded-xl"
-          >
-            <AppIcon name="DollarSign" size={18} color={APP_COLORS.success} />
-            <Text className="ml-3 text-base font-semibold text-app-textPrimary">{t("transactions.actions.addIncome")}</Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => handleActionPress(onAddExpense)}
-            className="px-4 py-3.5 min-h-14 flex-row items-center rounded-xl"
-          >
-            <AppIcon name="CircleMinus" size={18} color={APP_COLORS.danger} />
-            <Text className="ml-3 text-base font-semibold text-app-textPrimary">{t("transactions.actions.addExpense")}</Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => handleActionPress(onAddCategory)}
-            className="px-4 py-3.5 min-h-14 flex-row items-center rounded-xl"
-          >
-            <AppIcon name="Tag" size={18} color="#C084FC" />
-            <Text className="ml-3 text-base font-semibold text-app-textPrimary">{t("transactions.actions.addCategory")}</Text>
-          </Pressable>
-        </View>
-      </AppBottomSheetModal>
+      </BottomActionMenu>
     </>
   );
 }

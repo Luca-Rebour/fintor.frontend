@@ -7,6 +7,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
+    "test:auth": "node --test tests/auth-session.test.mjs",
     "test:cash-flow": "node --experimental-strip-types --test tests/monthly-cash-flow.test.mjs",
     "test:dashboard": "node --test tests/dashboard.test.mjs"
   },

@@ -1,4 +1,4 @@
-import { apiPost } from "./api.client";
+import { apiPost, supportsPersistentWebSession } from "./api.client";
 import { clearAuthToken, getAuthToken, saveAuthToken } from "./token.storage";
 import {
   LoginResponseDTO,
@@ -65,28 +65,31 @@ export function getAuthUserSnapshot(): User | null {
 export async function loadAuthenticatedUser(): Promise<User | null> {
   const token = await getAuthToken();
 
-  if (!token) {
+  if (!token && !supportsPersistentWebSession()) {
     setAuthUser(null);
     return null;
   }
 
   try {
-    const user = await me();
-    setAuthUser(user);
-    return user;
+    return await me();
   } catch (error) {
+    if (isApiError(error) && error.status === 401) {
+      await clearAuthToken();
+      setAuthUser(null);
+      return null;
+    }
     setAuthUser(null);
     throw error;
   }
 }
 
-async function persistAuthToken(token: unknown): Promise<string> {
+async function persistAuthToken(token: unknown, persistent = true): Promise<string> {
   if (typeof token !== "string" || !token.trim()) {
     throw new Error("Invalid authentication token from API");
   }
 
   const normalizedToken = token.trim();
-  await saveAuthToken(normalizedToken);
+  await saveAuthToken(normalizedToken, persistent);
   return normalizedToken;
 }
 
@@ -116,17 +119,25 @@ function mapSignUpModelToLegacy(model: SignUpModel): { user: User; token: string
   };
 }
 
-export async function signInWithEmail(email: string, password: string): Promise<{ user: User; token: string }> {
+export async function signInWithEmail(email: string, password: string, rememberSession = true): Promise<{ user: User; token: string }> {
   const loginRequest = mapLoginInputModelToRequestDto({ email, password });
+  const usePersistentSession = rememberSession && supportsPersistentWebSession();
 
   if (!loginRequest.email || !loginRequest.password.trim()) {
     throw new Error("Email and password are required");
   }
 
   try {
-    const data = await apiPost<LoginResponseDTO>("/auth/login", loginRequest);
+    const data = await apiPost<LoginResponseDTO>("/auth/login", {
+      ...loginRequest,
+      rememberSession: usePersistentSession,
+    });
     const loginModel = mapLoginResponseDtoToModel(data);
-    const token = await persistAuthToken(loginModel.token);
+    if (usePersistentSession) {
+      await clearAuthToken();
+    } else {
+      loginModel.token = await persistAuthToken(loginModel.token, rememberSession);
+    }
 
     const normalizedUser: User = {
       id: loginModel.user.id,
@@ -138,7 +149,7 @@ export async function signInWithEmail(email: string, password: string): Promise<
 
     setAuthUser(normalizedUser);
 
-    return mapLoginModelToLegacy({ ...loginModel, token });
+    return mapLoginModelToLegacy(loginModel);
   }catch (error: unknown) {
     if (isApiError(error)) {
       throw error;
@@ -156,11 +167,10 @@ export async function signInWithEmail(email: string, password: string): Promise<
   }
 }
 
-export async function getStoredJwt(): Promise<string | null> {
-  return getAuthToken();
-}
-
-export async function clearStoredJwt(): Promise<void> {
+export async function signOut(): Promise<void> {
+  if (supportsPersistentWebSession()) {
+    await apiPost<void>("/auth/logout", {});
+  }
   await clearAuthToken();
   setAuthUser(null);
 }
@@ -233,11 +243,6 @@ export async function signUpWithEmail(
 
 export async function me(): Promise<User> {
   try {
-    const token = await getAuthToken();
-    if (!token) {
-      throw new Error("No authentication token found");
-    }
-
     const data = await apiPost<unknown>("/auth/me", {});
     const user = normalizeMeResponse(data);
     setAuthUser(user);

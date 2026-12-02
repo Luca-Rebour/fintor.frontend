@@ -1,4 +1,4 @@
-import { APP_COLORS } from "../../constants/colors";
+import { useAppTheme } from "../../components/shared/app-theme";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -8,6 +8,7 @@ import { changePassword } from "../../services/auth.service";
 import { resolveApiErrorMessage } from "../../i18n/resolve-api-error-message";
 
 export default function ChangePasswordScreen() {
+  const { colors: themeColors } = useAppTheme();
   const { t } = useTranslation();
   const router = useRouter();
   const [currentPassword, setCurrentPassword] = useState("");
@@ -60,7 +61,7 @@ export default function ChangePasswordScreen() {
           onPress={() => router.replace("/tabs/profile")}
           className="h-10 w-10 items-center justify-center rounded-full bg-app-surface"
         >
-          <AppIcon name="ArrowLeft" size={18} color={APP_COLORS.textPrimary} />
+          <AppIcon name="ArrowLeft" size={18} color={themeColors.textPrimary} />
         </Pressable>
 
         <Text className="text-xl font-bold text-app-textPrimary">{t("profile.changePassword.title")}</Text>
@@ -77,7 +78,7 @@ export default function ChangePasswordScreen() {
             secureTextEntry
             autoCapitalize="none"
             placeholder={t("profile.changePassword.placeholders.currentPassword")}
-            placeholderTextColor={APP_COLORS.textMuted}
+            placeholderTextColor={themeColors.textMuted}
             className="mb-4 rounded-xl border border-app-border bg-app-surface px-3 py-3 text-app-textPrimary"
           />
 
@@ -88,7 +89,7 @@ export default function ChangePasswordScreen() {
             secureTextEntry
             autoCapitalize="none"
             placeholder={t("profile.changePassword.placeholders.newPassword")}
-            placeholderTextColor={APP_COLORS.textMuted}
+            placeholderTextColor={themeColors.textMuted}
             className="mb-4 rounded-xl border border-app-border bg-app-surface px-3 py-3 text-app-textPrimary"
           />
 
@@ -99,7 +100,7 @@ export default function ChangePasswordScreen() {
             secureTextEntry
             autoCapitalize="none"
             placeholder={t("profile.changePassword.placeholders.confirmPassword")}
-            placeholderTextColor={APP_COLORS.textMuted}
+            placeholderTextColor={themeColors.textMuted}
             className="rounded-xl border border-app-border bg-app-surface px-3 py-3 text-app-textPrimary"
           />
         </View>
@@ -107,9 +108,9 @@ export default function ChangePasswordScreen() {
         <Pressable
           onPress={handleSubmit}
           disabled={isSubmitting}
-          className="mt-4 rounded-xl bg-app-accentBlue px-4 py-4"
+          className="mt-4 rounded-xl bg-app-actionFill px-4 py-4"
         >
-          <Text className="text-center text-base font-bold text-[#061324]">
+          <Text className="text-center text-base font-bold text-white">
             {isSubmitting ? t("profile.changePassword.actions.saving") : t("profile.changePassword.actions.save")}
           </Text>
         </Pressable>

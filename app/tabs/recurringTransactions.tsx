@@ -1,4 +1,4 @@
-import { APP_COLORS } from "../../constants/colors";
+import { useAppTheme } from "../../components/shared/app-theme";
 import { useMemo, useEffect, useState } from "react";
 import {
 	ActivityIndicator,
@@ -19,10 +19,10 @@ import { PendingApprovalCard } from "../../components/recurring/PendingApprovalC
 import { RecurringHeader } from "../../components/recurring/RecurringHeader";
 import { RecurringTransactionItem } from "../../components/recurring/RecurringTransactionItem";
 import { RecurringTypeToggle } from "../../components/recurring/RecurringTypeToggle";
+import { useRecurringApprovalActions } from "../../components/recurring/useRecurringApprovalActions";
+import { parseCalendarDate, toCalendarDate } from "../../components/shared/calendar-date";
 import { AppBottomSheetModal } from "../../components/shared/AppBottomSheetModal";
 import {
-	cancelPendingRecurringApproval,
-	confirmPendingRecurringApproval,
 	deleteRecurringTransaction,
 	getRecurringTransactionsSnapshot,
 	refreshRecurringTransactionsData,
@@ -86,13 +86,6 @@ function isRescheduledStatus(value: unknown): boolean {
 	return false;
 }
 
-function toDateOnlyString(date: Date): string {
-	const year = date.getFullYear();
-	const month = String(date.getMonth() + 1).padStart(2, "0");
-	const day = String(date.getDate()).padStart(2, "0");
-	return `${year}-${month}-${day}`;
-}
-
 function getStartOfDay(date: Date): Date {
 	return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
@@ -104,6 +97,7 @@ function getTomorrowStartDate(): Date {
 }
 
 export default function RecurringTransactionsScreen() {
+  const { colors: themeColors, scheme } = useAppTheme();
 	const { t } = useTranslation();
 	const router = useRouter();
 	const [recurringData, setRecurringData] = useState<RecurringTransactionsData>(getRecurringTransactionsSnapshot());
@@ -111,6 +105,7 @@ export default function RecurringTransactionsScreen() {
 	const [isLoading, setIsLoading] = useState(true);
 	const [isRefreshing, setIsRefreshing] = useState(false);
 	const [isSubmittingAction, setIsSubmittingAction] = useState(false);
+	const { requestConfirm, requestReject, isSubmitting: isSubmittingApproval, approvalDialog } = useRecurringApprovalActions();
 	const [error, setError] = useState("");
 	const [isPendingExpanded, setIsPendingExpanded] = useState(true);
 	const [isRescheduledExpanded, setIsRescheduledExpanded] = useState(false);
@@ -141,26 +136,8 @@ export default function RecurringTransactionsScreen() {
 		setIsRefreshing(false);
 	}
 
-	async function handleConfirmApproval(approval: RecurringPendingApprovalApiDTO) {
-		if (isSubmittingAction) {
-			return;
-		}
-
-		try {
-			setIsSubmittingAction(true);
-			await confirmPendingRecurringApproval(approval.id, approval.currencyCode);
-			await loadRecurringTransactions(false);
-			showSuccessToast(t("recurring.success.confirmedTitle"), t("recurring.success.confirmedMessage"));
-		} catch (actionError) {
-			const message = resolveApiErrorMessage(actionError, t, "recurring.errors.couldNotConfirm");
-			showErrorToast(t("recurring.errors.genericTitle"), message);
-		} finally {
-			setIsSubmittingAction(false);
-		}
-	}
-
 	function handleRescheduleApproval(approval: RecurringPendingApprovalApiDTO) {
-		const dueDate = getStartOfDay(new Date(approval.dueDate));
+		const dueDate = getStartOfDay(parseCalendarDate(approval.dueDate));
 		const initialDate = dueDate < minimumRescheduleDate ? minimumRescheduleDate : dueDate;
 
 		setRescheduleApproval(approval);
@@ -187,7 +164,7 @@ export default function RecurringTransactionsScreen() {
 			setIsSubmittingAction(true);
 			await reschedulePendingRecurringApproval(
 				rescheduleApproval.id,
-				toDateOnlyString(selectedDateStart),
+				toCalendarDate(selectedDateStart),
 			);
 			await loadRecurringTransactions(false);
 			setRescheduleApproval(null);
@@ -221,37 +198,6 @@ export default function RecurringTransactionsScreen() {
 		}
 
 		setRescheduleDate(nextDate);
-	}
-
-	function handleCancelApproval(approval: RecurringPendingApprovalApiDTO) {
-		Alert.alert(
-			t("recurring.alerts.cancelTitle"),
-			t("recurring.alerts.cancelMessage", { description: approval.description }),
-			[
-				{ text: t("recurring.actions.keep"), style: "cancel" },
-				{
-					text: t("recurring.actions.cancelTransaction"),
-					style: "destructive",
-					onPress: async () => {
-						if (isSubmittingAction) {
-							return;
-						}
-
-						try {
-							setIsSubmittingAction(true);
-							await cancelPendingRecurringApproval(approval.id);
-							await loadRecurringTransactions(false);
-							showSuccessToast(t("recurring.success.cancelledTitle"), t("recurring.success.cancelledMessage"));
-						} catch (actionError) {
-							const message = resolveApiErrorMessage(actionError, t, "recurring.errors.couldNotCancel");
-							showErrorToast(t("recurring.errors.genericTitle"), message);
-						} finally {
-							setIsSubmittingAction(false);
-						}
-					},
-				},
-			],
-		);
 	}
 
 	function handlePressRecurringTransaction(recurringTransaction: RecurringTransactionApiDTO) {
@@ -351,7 +297,7 @@ export default function RecurringTransactionsScreen() {
 	if (isLoading) {
 		return (
 			<View className="flex-1 items-center justify-center bg-app-bgPrimary">
-				<ActivityIndicator size="large" color={APP_COLORS.actionPrimary} />
+				<ActivityIndicator size="large" color={themeColors.actionPrimary} />
 			</View>
 		);
 	}
@@ -387,8 +333,8 @@ export default function RecurringTransactionsScreen() {
 					<RefreshControl
 						refreshing={isRefreshing}
 						onRefresh={handleRefresh}
-						tintColor={APP_COLORS.actionPrimary}
-						colors={[APP_COLORS.actionPrimary]}
+						tintColor={themeColors.actionPrimary}
+						colors={[themeColors.actionPrimary]}
 					/>
 				}
 			>
@@ -413,9 +359,10 @@ export default function RecurringTransactionsScreen() {
 									<PendingApprovalCard
 										key={approval.id}
 										approval={approval}
-										onConfirm={handleConfirmApproval}
+										onConfirm={requestConfirm}
 										onReschedule={handleRescheduleApproval}
-										onCancel={handleCancelApproval}
+										onReject={requestReject}
+										disabled={isSubmittingAction || isSubmittingApproval}
 									/>
 								))
 							: null}
@@ -441,9 +388,9 @@ export default function RecurringTransactionsScreen() {
 									<PendingApprovalCard
 										key={approval.id}
 										approval={approval}
-										onConfirm={handleConfirmApproval}
 										onReschedule={handleRescheduleApproval}
-										onCancel={handleCancelApproval}
+										onReject={requestReject}
+										disabled={isSubmittingAction || isSubmittingApproval}
 									/>
 								))
 							: null}
@@ -477,6 +424,7 @@ export default function RecurringTransactionsScreen() {
 
 				<AddRecurringTransactionCard onPress={handleAddRecurringTransaction} />
 			</ScrollView>
+			{approvalDialog}
 
 			<AppBottomSheetModal visible={!!rescheduleApproval} onClose={() => setRescheduleApproval(null)} snapPoints={["52%"]} debugName="RecurringTransactions:Reschedule">
 				<View className="rounded-t-3xl border border-app-border bg-app-bgPrimary px-4 pb-6 pt-4">
@@ -491,6 +439,7 @@ export default function RecurringTransactionsScreen() {
 						value={rescheduleDate}
 						mode="date"
 						display={Platform.OS === "ios" ? "spinner" : "default"}
+						themeVariant={Platform.OS === "ios" ? scheme : undefined}
 						minimumDate={minimumRescheduleDate}
 						onChange={handleRescheduleDateChange}
 					/>
@@ -507,7 +456,7 @@ export default function RecurringTransactionsScreen() {
 						<Pressable
 							onPress={submitRescheduleApproval}
 							disabled={isSubmittingAction}
-							className="flex-1 rounded-2xl bg-app-accentBlue px-4 py-3"
+							className="flex-1 rounded-2xl bg-app-actionFill px-4 py-3"
 						>
 							<Text className="text-center text-sm font-semibold text-white">
 								{isSubmittingAction ? t("recurringAdmin.form.actions.saving") : t("recurring.actions.saveDate")}

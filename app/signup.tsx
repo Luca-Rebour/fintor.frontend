@@ -1,4 +1,4 @@
-import { APP_COLORS } from "../constants/colors";
+import { useAppTheme } from "../components/shared/app-theme";
 import { Link, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
@@ -50,6 +50,7 @@ function getPasswordStrength(password: string) {
 }
 
 export default function SignupScreen() {
+  const { colors: themeColors } = useAppTheme();
   const { t } = useTranslation();
   const router = useRouter();
   const [step, setStep] = useState<1 | 2>(1);
@@ -157,7 +158,7 @@ export default function SignupScreen() {
             }}
             className="h-10 w-10 items-center justify-center"
           >
-            <AppIcon name="ArrowLeft" size={22} color={APP_COLORS.textPrimary} />
+            <AppIcon name="ArrowLeft" size={22} color={themeColors.textPrimary} />
           </Pressable>
           <Text className="text-xl font-bold text-app-textPrimary">{t("auth.signup.title")}</Text>
           <View className="w-10" />
@@ -172,7 +173,7 @@ export default function SignupScreen() {
           <>
             <Text className="text-4xl font-bold text-app-textPrimary">{t("auth.signup.createAccountTitle")}</Text>
             <Text className="mt-3 mb-8 text-base leading-6 text-app-textSecondary">
-              {t("auth.signup.createAccountSubtitle")}
+              {t("navigation.signupIntro")}
             </Text>
 
             <AuthInput
@@ -239,7 +240,7 @@ export default function SignupScreen() {
                       ? "bg-app-success"
                       : passwordStrength.score >= 2
                       ? "bg-app-primaryStrong"
-                      : "bg-app-primary";
+                      : "bg-app-actionFill";
 
                   return (
                     <View
@@ -290,12 +291,12 @@ export default function SignupScreen() {
                   >
                     <View className="px-3 py-3 border-b border-app-border">
                       <View className="flex-row items-center rounded-xl border border-app-border bg-app-surface px-3 py-2">
-                        <AppIcon name="Search" size={15} color={APP_COLORS.textSecondary} />
+                        <AppIcon name="Search" size={15} color={themeColors.textSecondary} />
                         <TextInput
                           value={currencySearchText}
                           onChangeText={setCurrencySearchText}
                           placeholder={t("auth.signup.currencySearchPlaceholder")}
-                          placeholderTextColor={APP_COLORS.textMuted}
+                          placeholderTextColor={themeColors.textMuted}
                           autoCapitalize="none"
                           className="ml-2 flex-1 text-sm text-app-textPrimary"
                         />
@@ -318,7 +319,7 @@ export default function SignupScreen() {
                             <Text className={`text-sm ${isSelected ? "text-app-primary font-semibold" : "text-app-textPrimary"}`}>
                               {currency.code} - {currency.name}
                             </Text>
-                            {isSelected ? <AppIcon name="Check" size={14} color={APP_COLORS.actionPrimary} /> : null}
+                            {isSelected ? <AppIcon name="Check" size={14} color={themeColors.actionPrimary} /> : null}
                           </Pressable>
                         );
                       })}

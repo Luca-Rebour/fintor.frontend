@@ -1,3 +1,5 @@
+import type { GoalReminderFrequency } from "../models/goal.model";
+
 export type CreateGoalRequestDTO = {
   title: string;
   description: string;
@@ -8,6 +10,7 @@ export type CreateGoalRequestDTO = {
   accentColor: string;
   accountId: string;
   exchangeRate: number;
+  reminderFrequency?: GoalReminderFrequency;
 };
 
 export type CreateGoalResponseDTO = {
@@ -21,6 +24,7 @@ export type CreateGoalResponseDTO = {
   accentColor: string;
   accountName: string;
   currencyCode: string;
+  reminderFrequency?: GoalReminderFrequency | null;
 };
 
 export type GetGoalDTO = {
@@ -34,6 +38,7 @@ export type GetGoalDTO = {
   accentColor: string;
   accountName: string;
   currencyCode: string;
+  reminderFrequency?: GoalReminderFrequency | null;
 };
 
 export type GetGoalsResponseDTO = GetGoalDTO[];

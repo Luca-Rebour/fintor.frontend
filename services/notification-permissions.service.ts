@@ -1,5 +1,9 @@
-import Constants from "expo-constants";
+import Constants, { ExecutionEnvironment } from "expo-constants";
 import * as Notifications from "expo-notifications";
+
+export function isRunningInExpoGo() {
+  return Constants.executionEnvironment === ExecutionEnvironment.StoreClient && Boolean(Constants.expoGoConfig);
+}
 
 export type NotificationPermissionResult = {
   granted: boolean;

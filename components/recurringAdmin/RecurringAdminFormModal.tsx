@@ -1,4 +1,4 @@
-import { APP_COLORS } from "../../constants/colors";
+import { useAppTheme } from "../shared/app-theme";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View, KeyboardAvoidingView, Platform } from "react-native";
 import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
@@ -47,14 +47,15 @@ function InputField(props: {
   placeholder: string;
   keyboardType?: "default" | "numeric" | "decimal-pad";
 }) {
+  const { colors: themeColors } = useAppTheme();
   return (
     <TextInput
       value={String(props.value)}
       onChangeText={props.onChangeText}
       placeholder={props.placeholder}
-      placeholderTextColor={APP_COLORS.textMuted}
+      placeholderTextColor={themeColors.textMuted}
       keyboardType={props.keyboardType ?? "default"}
-      className="rounded-xl border border-app-border bg-app-bgSecondary px-3 py-3 text-white"
+      className="rounded-xl border border-app-border bg-app-bgSecondary px-3 py-3 text-app-textPrimary"
     />
   );
 }
@@ -89,6 +90,7 @@ export function RecurringAdminFormModal({
   onChange,
   onSubmit,
 }: RecurringAdminFormModalProps) {
+  const { scheme } = useAppTheme();
   const { t } = useTranslation();
   const [activeDateField, setActiveDateField] = useState<"startDate" | "endDate" | null>(null);
   const [draftDate, setDraftDate] = useState(new Date());
@@ -242,12 +244,12 @@ export function RecurringAdminFormModal({
               <Pressable
                 onPress={() => onChange({ ...form, transactionType: TransactionType.Income })}
                 className={`flex-1 rounded-xl px-3 py-3 ${
-                  form.transactionType === TransactionType.Income ? "bg-app-accentBlue" : "bg-app-bgSecondary"
+                  form.transactionType === TransactionType.Income ? "bg-app-actionFill" : "bg-app-bgSecondary"
                 }`}
               >
                 <Text
                   className={`text-center text-sm font-semibold ${
-                    form.transactionType === TransactionType.Income ? "text-app-bgPrimary" : "text-app-textSecondary"
+                    form.transactionType === TransactionType.Income ? "text-white" : "text-app-textSecondary"
                   }`}
                 >
                   {t("recurringAdmin.form.transactionType.income")}
@@ -257,7 +259,7 @@ export function RecurringAdminFormModal({
               <Pressable
                 onPress={() => onChange({ ...form, transactionType: TransactionType.Expense })}
                 className={`flex-1 rounded-xl px-3 py-3 ${
-                  form.transactionType === TransactionType.Expense ? "bg-app-accentBlue" : "bg-app-bgSecondary"
+                  form.transactionType === TransactionType.Expense ? "bg-app-actionFill" : "bg-app-bgSecondary"
                 }`}
               >
                 <Text
@@ -280,9 +282,9 @@ export function RecurringAdminFormModal({
                     <Pressable
                       key={option.value}
                       onPress={() => onChange({ ...form, frequency: option.value })}
-                      className={`rounded-full px-3 py-2 ${isActive ? "bg-app-accentBlue" : "bg-app-bgSecondary"}`}
+                      className={`rounded-full px-3 py-2 ${isActive ? "bg-app-actionFill" : "bg-app-bgSecondary"}`}
                     >
-                      <Text className={`text-xs font-semibold ${isActive ? "text-app-bgPrimary" : "text-app-textSecondary"}`}>
+                      <Text className={`text-xs font-semibold ${isActive ? "text-white" : "text-app-textSecondary"}`}>
                         {t(option.labelKey as any)}
                       </Text>
                     </Pressable>
@@ -302,9 +304,9 @@ export function RecurringAdminFormModal({
                       <Pressable
                         key={account.value}
                         onPress={() => onChange({ ...form, accountId: account.value })}
-                        className={`mr-2 rounded-lg px-3 py-2 ${isSelected ? "bg-app-accentBlue" : "bg-app-border"}`}
+                        className={`mr-2 rounded-lg px-3 py-2 ${isSelected ? "bg-app-actionFill" : "bg-app-border"}`}
                       >
-                        <Text className={`text-xs font-semibold ${isSelected ? "text-app-bgPrimary" : "text-[#CBD5E1]"}`}>
+                        <Text className={`text-xs font-semibold ${isSelected ? "text-white" : "text-app-textPrimary"}`}>
                           {account.label}
                         </Text>
                       </Pressable>
@@ -325,9 +327,9 @@ export function RecurringAdminFormModal({
                       <Pressable
                         key={category.value}
                         onPress={() => onChange({ ...form, categoryId: category.value })}
-                        className={`mr-2 rounded-lg px-3 py-2 ${isSelected ? "bg-app-accentBlue" : "bg-app-border"}`}
+                        className={`mr-2 rounded-lg px-3 py-2 ${isSelected ? "bg-app-actionFill" : "bg-app-border"}`}
                       >
-                        <Text className={`text-xs font-semibold ${isSelected ? "text-app-bgPrimary" : "text-[#CBD5E1]"}`}>
+                        <Text className={`text-xs font-semibold ${isSelected ? "text-white" : "text-app-textPrimary"}`}>
                           {category.label}
                         </Text>
                       </Pressable>
@@ -348,9 +350,9 @@ export function RecurringAdminFormModal({
                       <Pressable
                         key={goal.value || "no-goal"}
                         onPress={() => onChange({ ...form, goalId: goal.value || null })}
-                        className={`mr-2 rounded-lg px-3 py-2 ${isSelected ? "bg-app-accentBlue" : "bg-app-border"}`}
+                        className={`mr-2 rounded-lg px-3 py-2 ${isSelected ? "bg-app-actionFill" : "bg-app-border"}`}
                       >
-                        <Text className={`text-xs font-semibold ${isSelected ? "text-app-bgPrimary" : "text-[#CBD5E1]"}`}>
+                        <Text className={`text-xs font-semibold ${isSelected ? "text-white" : "text-app-textPrimary"}`}>
                           {goal.label}
                         </Text>
                       </Pressable>
@@ -368,7 +370,7 @@ export function RecurringAdminFormModal({
                 onPress={() => openDatePicker("startDate")}
                 className="rounded-xl border border-app-border bg-app-bgSecondary px-3 py-3"
               >
-                <Text className={`text-base ${form.startDate ? "text-white" : "text-app-textMuted"}`}>
+                <Text className={`text-base ${form.startDate ? "text-app-textPrimary" : "text-app-textMuted"}`}>
                   {form.startDate || t("recurringAdmin.form.placeholders.selectStartDate")}
                 </Text>
               </Pressable>
@@ -380,7 +382,7 @@ export function RecurringAdminFormModal({
                 onPress={() => openDatePicker("endDate")}
                 className="rounded-xl border border-app-border bg-app-bgSecondary px-3 py-3"
               >
-                <Text className={`text-base ${form.endDate ? "text-white" : "text-app-textMuted"}`}>
+                <Text className={`text-base ${form.endDate ? "text-app-textPrimary" : "text-app-textMuted"}`}>
                   {form.endDate || t("recurringAdmin.form.placeholders.selectEndDate")}
                 </Text>
               </Pressable>
@@ -399,9 +401,9 @@ export function RecurringAdminFormModal({
               <Pressable
                 onPress={onSubmit}
                 disabled={isSubmitting}
-                className="flex-1 rounded-xl bg-app-accentBlue px-4 py-3"
+                className="flex-1 rounded-xl bg-app-actionFill px-4 py-3"
               >
-                <Text className="text-center text-sm font-semibold text-app-bgPrimary">
+                <Text className="text-center text-sm font-semibold text-white">
                   {isSubmitting ? t("recurringAdmin.form.actions.saving") : mode === "create" ? t("recurringAdmin.form.actions.create") : t("recurringAdmin.form.actions.save")}
                 </Text>
               </Pressable>
@@ -441,7 +443,7 @@ export function RecurringAdminFormModal({
                 </Pressable>
               </View>
 
-              <DateTimePicker value={draftDate} mode="date" display="spinner" onChange={handleDateChange} />
+              <DateTimePicker value={draftDate} mode="date" display="spinner" themeVariant={scheme} onChange={handleDateChange} />
             </View>
           </AppBottomSheetModal>
         ) : null}

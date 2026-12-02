@@ -1,4 +1,4 @@
-import { APP_COLORS } from "../../constants/colors";
+import { useAppTheme } from "../shared/app-theme";
 import { Pressable, Text, View } from "react-native";
 import { AppIcon } from "../shared/AppIcon";
 
@@ -9,13 +9,14 @@ type RecurringHeaderProps = {
 };
 
 export function RecurringHeader({ title, onBackPress, onSearchPress }: RecurringHeaderProps) {
+  const { colors: themeColors } = useAppTheme();
   return (
     <View className="flex-row items-center justify-between px-4 pb-3 pt-2">
       <Pressable
         onPress={onBackPress}
         className="h-10 w-10 items-center justify-center rounded-full bg-app-bgSecondary"
       >
-        <AppIcon name="ArrowLeft" size={18} color={APP_COLORS.textPrimary} />
+        <AppIcon name="ArrowLeft" size={18} color={themeColors.textPrimary} />
       </Pressable>
 
       <Text className="text-xl font-bold text-app-textPrimary">{title}</Text>
@@ -24,7 +25,7 @@ export function RecurringHeader({ title, onBackPress, onSearchPress }: Recurring
         onPress={onSearchPress}
         className="h-10 w-10 items-center justify-center rounded-full bg-app-bgSecondary"
       >
-        <AppIcon name="Search" size={18} color={APP_COLORS.textPrimary} />
+        <AppIcon name="Search" size={18} color={themeColors.textPrimary} />
       </Pressable>
     </View>
   );

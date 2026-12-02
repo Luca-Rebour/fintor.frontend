@@ -1,4 +1,4 @@
-import { APP_COLORS } from "../../constants/colors";
+import { useAppTheme } from "../shared/app-theme";
 import { Pressable, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { AppIcon } from "../shared/AppIcon";
@@ -29,6 +29,7 @@ function formatChargeDate(dateInput: string) {
 }
 
 export function RecurringTransactionItem({ recurringTransaction, onPress }: RecurringTransactionItemProps) {
+  const { colors: themeColors } = useAppTheme();
   const { t } = useTranslation();
   const isExpense = Number(recurringTransaction.transactionType) === TransactionType.Expense;
 
@@ -38,7 +39,7 @@ export function RecurringTransactionItem({ recurringTransaction, onPress }: Recu
       className="mb-3 flex-row items-center rounded-2xl bg-app-bgSecondary px-3 py-3"
     >
       <View className="mr-3 h-12 w-12 items-center justify-center rounded-full border border-app-border bg-app-surface">
-        <AppIcon name={recurringTransaction.icon ?? "Repeat"} color={isExpense ? APP_COLORS.actionSecondary : APP_COLORS.actionPrimary} size={18} />
+        <AppIcon name={recurringTransaction.icon ?? "Repeat"} color={isExpense ? themeColors.actionSecondary : themeColors.actionPrimary} size={18} />
       </View>
 
       <View className="flex-1">
@@ -60,7 +61,7 @@ export function RecurringTransactionItem({ recurringTransaction, onPress }: Recu
             {recurringTransaction.currencyCode}
           </Text>
         </View>
-        <AppIcon name="ChevronRight" color={APP_COLORS.border} size={16} />
+        <AppIcon name="ChevronRight" color={themeColors.border} size={16} />
       </View>
     </Pressable>
   );

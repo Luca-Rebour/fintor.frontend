@@ -1,137 +1,146 @@
-import { APP_COLORS } from "../../constants/colors";
-import { useEffect, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, Text, View } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-
+import { EditGoalModal } from "../../components/goals/EditGoalModal";
+import { GoalTargetCard } from "../../components/goals/GoalTargetCard";
+import { ActionMenuRow } from "../../components/shared/ActionMenuContent";
 import { AppIcon } from "../../components/shared/AppIcon";
+import { BottomActionMenu } from "../../components/shared/BottomActionMenu";
+import { useAppTheme } from "../../components/shared/app-theme";
 import { TransactionListItem } from "../../components/transactions/TransactionListItem";
-import { getGoalTransactionsData } from "../../services/goals.service";
-import { TransactionModel as TransactionDTO } from "../../types/models/transaction.model";
+import { deleteGoal, getGoal, getGoalTransactionsData } from "../../services/goals.service";
+import { getTransactionsData } from "../../services/transactions.service";
+import type { GoalModel } from "../../types/models/goal.model";
+import type { TransactionModel } from "../../types/models/transaction.model";
 import { resolveApiErrorMessage } from "../../i18n/resolve-api-error-message";
 
-function resolveParamValue(input: string | string[] | undefined): string {
-  if (Array.isArray(input)) {
-    return input[0]?.trim() ?? "";
-  }
-
-  return input?.trim() ?? "";
-}
-
 export default function GoalTransactionsScreen() {
+  const { colors } = useAppTheme();
   const { t } = useTranslation();
   const router = useRouter();
-  const params = useLocalSearchParams<{ goalId?: string | string[]; goalTitle?: string | string[] }>();
-
-  const goalId = resolveParamValue(params.goalId);
-  const goalTitle = resolveParamValue(params.goalTitle);
-
+  const params = useLocalSearchParams<{ goalId?: string | string[] }>();
+  const goalId = (Array.isArray(params.goalId) ? params.goalId[0] : params.goalId)?.trim();
+  const [goal, setGoal] = useState<GoalModel | null>(null);
+  const [transactions, setTransactions] = useState<TransactionModel[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
-  const [transactionsData, setTransactionsData] = useState<TransactionDTO[]>([]);
+  const [attempt, setAttempt] = useState(0);
   const [expandedTransactionId, setExpandedTransactionId] = useState<string | null>(null);
   const [isItemSwipeActive, setIsItemSwipeActive] = useState(false);
+  const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const deleting = useRef(false);
 
-  useEffect(() => {
-    async function loadTransactions() {
-      try {
-        setIsLoading(true);
-        setError("");
-
-        if (!goalId) {
-          setTransactionsData([]);
-          return;
-        }
-
-        const transactions = await getGoalTransactionsData(goalId);
-        setTransactionsData(transactions);
-      } catch (loadError) {
-        const message = resolveApiErrorMessage(loadError, t, "goals.errors.failedToLoad");
-        setError(message);
-      } finally {
-        setIsLoading(false);
-      }
+  useFocusEffect(useCallback(() => {
+    if (!goalId) {
+      setError(t("goals.errors.failedToLoad"));
+      setIsLoading(false);
+      return;
     }
+    let active = true;
+    setError("");
+    setIsLoading(true);
+    void Promise.all([getGoal(goalId), getGoalTransactionsData(goalId)]).then(([details, movements]) => {
+      if (!active) return;
+      setGoal(details);
+      setTransactions(movements);
+    }).catch((loadError) => {
+      if (active) setError(resolveApiErrorMessage(loadError, t, "goals.errors.failedToLoad"));
+    }).finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
+  }, [goalId, t, attempt]));
 
-    loadTransactions();
-  }, [goalId, t]);
-
-  function handleToggleTransaction(transactionId: string) {
-    setExpandedTransactionId((current) => (current === transactionId ? null : transactionId));
-  }
-
-  if (isLoading) {
-    return (
-      <View className="flex-1 items-center justify-center bg-app-bgPrimary">
-        <ActivityIndicator size="large" color={APP_COLORS.actionPrimary} />
-      </View>
-    );
-  }
-
-  if (error) {
-    return (
-      <View className="flex-1 bg-app-bgPrimary px-4 pt-2">
-        <View className="mb-3 flex-row items-center justify-between">
-          <Pressable
-            onPress={() => router.back()}
-            className="h-10 w-10 items-center justify-center rounded-full bg-app-bgSecondary"
-          >
-            <AppIcon name="ArrowLeft" size={18} color={APP_COLORS.textPrimary} />
-          </Pressable>
-
-          <Text className="text-lg font-bold text-app-textPrimary">{t("goals.details.title")}</Text>
-
-          <View className="h-10 w-10" />
-        </View>
-
-        <View className="mt-10 rounded-2xl border border-app-border bg-app-bgSecondary p-4">
-          <Text className="text-center text-app-textSecondary">{error}</Text>
-        </View>
-      </View>
-    );
+  async function removeGoal() {
+    if (!goal || deleting.current) return;
+    deleting.current = true;
+    setIsDeleting(true);
+    setDeleteError("");
+    try {
+      await deleteGoal(goal.id);
+      setDialog(null);
+      void getTransactionsData();
+      router.navigate("/tabs/goals");
+    } catch (removeError) {
+      setDeleteError(resolveApiErrorMessage(removeError, t, "goals.details.deleteFailed"));
+    } finally {
+      deleting.current = false;
+      setIsDeleting(false);
+    }
   }
 
   return (
-    <View className="flex-1 bg-app-bgPrimary px-4 pt-2">
-      <View className="mb-3 flex-row items-center justify-between">
-        <Pressable
-          onPress={() => router.back()}
-          className="h-10 w-10 items-center justify-center rounded-full bg-app-bgSecondary"
-        >
-          <AppIcon name="ArrowLeft" size={18} color={APP_COLORS.textPrimary} />
+    <View className="flex-1 bg-app-bgPrimary px-4 pt-3">
+      <View className="mb-3 flex-row items-center gap-3">
+        <Pressable accessibilityRole="button" accessibilityLabel={t("navigation.back")} onPress={() => router.navigate("/tabs/goals")}
+          className="h-11 w-11 items-center justify-center rounded-full bg-app-surface">
+          <AppIcon name="ArrowLeft" size={18} color={colors.textPrimary} />
         </Pressable>
-
-        <Text className="text-lg font-bold text-app-textPrimary">{t("goals.details.title")}</Text>
-
-        <View className="h-10 w-10" />
+        <Text accessibilityRole="header" className="flex-1 text-lg font-bold text-app-textPrimary">{t("goals.details.title")}</Text>
       </View>
 
-      <Text className="mb-4 text-sm text-app-textSecondary">
-        {goalTitle || t("goals.details.unknownGoal")}
-      </Text>
-
-      {transactionsData.length ? (
+      {isLoading ? (
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator size="large" color={colors.actionPrimary} />
+        </View>
+      ) : error || !goal ? (
+        <View className="items-center gap-2 rounded-2xl border border-app-border bg-app-card p-4">
+          <Text accessibilityRole="alert" className="text-center text-app-textSecondary">{error}</Text>
+          <Pressable accessibilityRole="button" onPress={() => setAttempt((value) => value + 1)} className="min-h-11 justify-center">
+            <Text className="font-semibold text-app-primary">{t("common.retry")}</Text>
+          </Pressable>
+        </View>
+      ) : (
         <FlatList
-          data={transactionsData}
+          data={transactions}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <TransactionListItem
-              transaction={item}
-              isExpanded={expandedTransactionId === item.id}
-              onToggle={handleToggleTransaction}
-              onSwipeGestureChange={setIsItemSwipeActive}
-            />
-          )}
-          contentContainerStyle={{ paddingBottom: 24 }}
+          contentContainerStyle={{ paddingBottom: 24, gap: 10 }}
           showsVerticalScrollIndicator={false}
           scrollEnabled={!isItemSwipeActive}
+          ListHeaderComponent={
+            <View className="gap-2">
+              <GoalTargetCard goal={goal} />
+              <ActionMenuRow card icon="Pencil" label={t("goals.details.edit")} onPress={() => setDialog("edit")} />
+              <ActionMenuRow card icon="Trash2" color={colors.danger} label={t("goals.details.delete")} onPress={() => {
+                setDeleteError("");
+                setDialog("delete");
+              }} />
+            </View>
+          }
+          ListEmptyComponent={<Text className="mt-2 rounded-2xl border border-app-border bg-app-card p-4 text-center text-app-textSecondary">
+            {t("goals.details.empty")}
+          </Text>}
+          renderItem={({ item }) => (
+            <TransactionListItem transaction={item} isExpanded={expandedTransactionId === item.id}
+              onToggle={(id) => setExpandedTransactionId((current) => current === id ? null : id)}
+              onSwipeGestureChange={setIsItemSwipeActive} />
+          )}
         />
-      ) : (
-        <View className="mt-10 rounded-2xl border border-app-border bg-app-bgSecondary p-4">
-          <Text className="text-center text-app-textSecondary">{t("goals.details.empty")}</Text>
-        </View>
       )}
+
+      {goal && dialog === "edit" ? <EditGoalModal goal={goal} onClose={() => setDialog(null)} onSave={(updated) => {
+        setGoal(updated);
+        setDialog(null);
+      }} /> : null}
+      {goal && dialog === "delete" ? (
+        <BottomActionMenu visible title={t("goals.details.delete")} dismissible={!isDeleting} onClose={() => setDialog(null)}>
+          <View className="gap-4 px-5 py-4">
+            <Text className="text-sm text-app-textPrimary">{t("goals.details.deleteConfirm", { title: goal.title })}</Text>
+            {deleteError ? <Text accessibilityRole="alert" className="text-sm text-app-danger">{deleteError}</Text> : null}
+            <View className="flex-row flex-wrap gap-2">
+              <Pressable accessibilityRole="button" disabled={isDeleting} onPress={() => setDialog(null)}
+                className="min-h-11 flex-1 items-center justify-center rounded-xl border border-app-border px-3 py-2">
+                <Text className="font-semibold text-app-textPrimary">{t("common.cancel")}</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" disabled={isDeleting} onPress={removeGoal}
+                className="min-h-11 flex-1 items-center justify-center rounded-xl bg-app-dangerFill px-3 py-2 disabled:opacity-50">
+                <Text className="font-semibold text-white">{t(isDeleting ? "goals.details.deleting" : "goals.details.delete")}</Text>
+              </Pressable>
+            </View>
+          </View>
+        </BottomActionMenu>
+      ) : null}
     </View>
   );
 }
-

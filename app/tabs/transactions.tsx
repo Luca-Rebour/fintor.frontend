@@ -1,4 +1,4 @@
-import { APP_COLORS } from "../../constants/colors";
+import { useAppTheme } from "../../components/shared/app-theme";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, Pressable, ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -92,6 +92,7 @@ function getGroupTitle(dateKey: string, todayLabel: string, yesterdayLabel: stri
 }
 
 export default function TransactionsScreen() {
+  const { colors: themeColors } = useAppTheme();
   const { t } = useTranslation();
   const [transactionsData, setTransactionsData] = useState<TransactionDTO[]>(
     [],
@@ -546,7 +547,7 @@ export default function TransactionsScreen() {
                   <AppIcon
                     name="Filter"
                     size={16}
-                    color={isFiltersMenuOpen ? APP_COLORS.actionPrimary : APP_COLORS.textSecondary}
+                    color={isFiltersMenuOpen ? themeColors.actionPrimary : themeColors.textSecondary}
                   />
                 </Pressable>
               </View>
@@ -567,7 +568,7 @@ export default function TransactionsScreen() {
                       <AppIcon
                         name="ChevronDown"
                         size={16}
-                        color={APP_COLORS.textSecondary}
+                        color={themeColors.textSecondary}
                       />
                     </Pressable>
                   </View>
@@ -630,7 +631,7 @@ export default function TransactionsScreen() {
         ListEmptyComponent={
           isLoading ? (
             <View className="items-center justify-center mt-10">
-              <ActivityIndicator size="large" color={APP_COLORS.actionPrimary} />
+              <ActivityIndicator size="large" color={themeColors.actionPrimary} />
             </View>
           ) : error ? (
             <View className="items-center justify-center px-6 mt-8">
@@ -723,7 +724,7 @@ export default function TransactionsScreen() {
                 <Text className={`text-sm ${isSelected ? "text-app-primary font-semibold" : "text-app-textPrimary"}`}>
                   {option.label}
                 </Text>
-                {isSelected ? <AppIcon name="Check" size={16} color={APP_COLORS.actionPrimary} /> : null}
+                {isSelected ? <AppIcon name="Check" size={16} color={themeColors.actionPrimary} /> : null}
               </Pressable>
             );
           })}

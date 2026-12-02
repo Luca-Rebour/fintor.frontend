@@ -1,4 +1,4 @@
-import { APP_COLORS } from "../../constants/colors";
+import { useAppTheme } from "../shared/app-theme";
 import { Pressable, Text, View } from "react-native";
 import { AppIcon } from "../shared/AppIcon";
 
@@ -10,6 +10,7 @@ type ProfileMenuSectionProps = {
 };
 
 export function ProfileMenuSection({ section, onItemPress }: ProfileMenuSectionProps) {
+  const { colors: themeColors } = useAppTheme();
   return (
     <View className="mb-4 rounded-2xl bg-app-cardSoft px-4 py-2">
       {section.items.map((item, index) => (
@@ -20,7 +21,7 @@ export function ProfileMenuSection({ section, onItemPress }: ProfileMenuSectionP
         >
           <View className="flex-row items-center gap-3">
             <View className="h-10 w-10 items-center justify-center rounded-full bg-app-primary/20">
-              <AppIcon name={item.icon} size={17} color={APP_COLORS.actionPrimary} />
+              <AppIcon name={item.icon} size={17} color={themeColors.actionPrimary} />
             </View>
             <Text className="text-lg font-semibold text-app-textPrimary">{item.title}</Text>
           </View>
@@ -31,7 +32,7 @@ export function ProfileMenuSection({ section, onItemPress }: ProfileMenuSectionP
                 {item.badgeText}
               </Text>
             ) : null}
-            <AppIcon name="ChevronRight" size={16} color={APP_COLORS.textSecondary} />
+            <AppIcon name="ChevronRight" size={16} color={themeColors.textSecondary} />
           </View>
         </Pressable>
       ))}

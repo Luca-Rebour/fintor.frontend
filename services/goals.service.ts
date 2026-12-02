@@ -1,10 +1,12 @@
 import {
   CreateGoalInputModel as CreateGoalDTO,
   GoalModel as GoalApi,
+  UpdateGoalInputModel,
 } from "../types/models/goal.model";
 import { TransactionModel as TransactionDTO } from "../types/models/transaction.model";
 import {
   CreateGoalResponseDTO,
+  GetGoalDTO,
   GetGoalTransactionsResponseDTO,
   GetGoalsResponseDTO,
 } from "../types/api/goal";
@@ -13,7 +15,7 @@ import {
   mapGoalDtoToModel,
   mapGoalTransactionDtoToModel,
 } from "../mappers/goal.mapper";
-import { apiGet, apiPost } from "./api.client";
+import { apiDelete, apiGet, apiPost, apiPut } from "./api.client";
 
 export async function getGoalsData(): Promise<GoalApi[]> {
   try {
@@ -30,6 +32,18 @@ export async function createGoal(payload: CreateGoalDTO): Promise<GoalApi> {
   return mapGoalDtoToModel(response);
 }
 
+export async function getGoal(goalId: string): Promise<GoalApi> {
+  return mapGoalDtoToModel(await apiGet<GetGoalDTO>(`/goals/${encodeURIComponent(goalId)}`));
+}
+
+export async function updateGoal(goalId: string, changes: UpdateGoalInputModel): Promise<GoalApi> {
+  return mapGoalDtoToModel(await apiPut<GetGoalDTO>(`/goals/${encodeURIComponent(goalId)}`, changes));
+}
+
+export async function deleteGoal(goalId: string): Promise<void> {
+  await apiDelete(`/goals/${encodeURIComponent(goalId)}`);
+}
+
 export async function getGoalTransactionsData(goalId: string): Promise<TransactionDTO[]> {
   const normalizedGoalId = goalId.trim();
 
@@ -37,10 +51,6 @@ export async function getGoalTransactionsData(goalId: string): Promise<Transacti
     return [];
   }
 
-  try {
-    const rawTransactions = await apiGet<GetGoalTransactionsResponseDTO>(`/goals/${encodeURIComponent(normalizedGoalId)}/transactions`);
-    return rawTransactions.map(mapGoalTransactionDtoToModel);
-  } catch {
-    return [];
-  }
+  const rawTransactions = await apiGet<GetGoalTransactionsResponseDTO>(`/goals/${encodeURIComponent(normalizedGoalId)}/transactions`);
+  return rawTransactions.map(mapGoalTransactionDtoToModel);
 }

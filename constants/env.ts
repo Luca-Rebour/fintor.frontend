@@ -1,4 +1,5 @@
 export const API_BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL ?? "").trim();
+export const PWA_URL = (process.env.EXPO_PUBLIC_PWA_URL ?? "").trim();
 
 export function buildApiUrl(path: string): string {
     if (!API_BASE_URL) {

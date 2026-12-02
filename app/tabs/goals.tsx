@@ -1,14 +1,15 @@
-import { APP_COLORS } from "../../constants/colors";
-import { useEffect, useState } from "react";
+import { useAppTheme } from "../../components/shared/app-theme";
+import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { resolveApiErrorMessage } from "../../i18n/resolve-api-error-message";
-import { showErrorToast, showSuccessToast } from "../../components/shared/toast";
+import { showSuccessToast } from "../../components/shared/toast";
 
 import { CreateGoalModal } from "../../components/goals/CreateGoalModal";
 import { GoalTargetCard } from "../../components/goals/GoalTargetCard";
-import { GoalsHeader } from "../../components/goals/GoalsHeader";
+import { ScreenHeading } from "../../components/shared/ScreenHeading";
+import { ActionMenuRow } from "../../components/shared/ActionMenuContent";
 import { createGoal, getGoalsData } from "../../services/goals.service";
 import {
 	CreateGoalInputModel as CreateGoalDTO,
@@ -16,15 +17,15 @@ import {
 } from "../../types/models/goal.model";
 
 export default function GoalsScreen() {
+  const { colors: themeColors } = useAppTheme();
 	const { t } = useTranslation();
 	const router = useRouter();
 	const [goalsData, setGoalsData] = useState<GoalApi[]>([]);
 	const [isLoading, setIsLoading] = useState(true);
-	const [isCreatingTarget, setIsCreatingTarget] = useState(false);
 	const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
 	const [error, setError] = useState("");
 
-	async function loadGoals() {
+	const loadGoals = useCallback(async () => {
 		try {
 			setIsLoading(true);
 			setError("");
@@ -36,29 +37,14 @@ export default function GoalsScreen() {
 		} finally {
 			setIsLoading(false);
 		}
-	}
+	}, [t]);
 
-	useEffect(() => {
-		loadGoals();
-	}, []);
+	useFocusEffect(useCallback(() => { void loadGoals(); }, [loadGoals]));
 
 	async function handleCreateTarget(payload: CreateGoalDTO) {
-		if (isCreatingTarget) {
-			return;
-		}
-
-		try {
-			setIsCreatingTarget(true);
-			const createdGoal = await createGoal(payload);
-			setGoalsData((previous) => [createdGoal, ...previous]);
-			setIsCreateModalVisible(false);
-			showSuccessToast(t("goals.success.targetCreatedTitle"), t("goals.success.targetCreatedMessage", { title: payload.title }));
-		} catch (createError) {
-			const message = resolveApiErrorMessage(createError, t, "goals.errors.failedToCreateTarget");
-			showErrorToast(t("goals.errors.genericTitle"), message);
-		} finally {
-			setIsCreatingTarget(false);
-		}
+		const createdGoal = await createGoal(payload);
+		setGoalsData((previous) => [createdGoal, ...previous]);
+		showSuccessToast(t("goals.success.targetCreatedTitle"), t("goals.success.targetCreatedMessage", { title: payload.title }));
 	}
 
 	function handleGoalPress(goal: GoalApi) {
@@ -66,18 +52,17 @@ export default function GoalsScreen() {
 			pathname: "/tabs/goalTransactions",
 			params: {
 				goalId: goal.id,
-				goalTitle: goal.title,
 			},
 		});
 	}
 
 	return (
 		<View className="flex-1 bg-app-bgPrimary">
-			<GoalsHeader title={t("goals.title")} />
+			<View className="px-4 pt-4"><ScreenHeading title={t("navigation.plan")} /></View>
 
 			{isLoading ? (
 				<View className="flex-1 items-center justify-center">
-					<ActivityIndicator size="large" color={APP_COLORS.actionPrimary} />
+					<ActivityIndicator size="large" color={themeColors.actionPrimary} />
 				</View>
 			) : error ? (
 				<View className="flex-1 items-center justify-center px-6">
@@ -98,17 +83,24 @@ export default function GoalsScreen() {
 						paddingBottom: 24,
 					}}
 				>
-					<View className="mt-6 mb-3 flex-row items-center justify-between">
+					<Text accessibilityRole="header" className="mb-2 text-xl font-semibold text-app-textPrimary">{t("navigation.recurring")}</Text>
+					<View className="gap-2">
+						<ActionMenuRow card icon="CalendarClock" label={t("tabs.recurringTransactions")} onPress={() => router.push("/tabs/recurringTransactions")} />
+						<ActionMenuRow card icon="Repeat" label={t("tabs.manageRecurring")} onPress={() => router.push("/tabs/recurringAdmin")} />
+					</View>
+					<View className="mb-3 mt-7 flex-row flex-wrap items-center justify-between gap-2">
 						<Text className="text-2xl font-bold text-app-textPrimary">{t("goals.targetsTitle")}</Text>
 						<Pressable
+							accessibilityRole="button"
 							onPress={() => setIsCreateModalVisible(true)}
-							className="rounded-lg border border-app-border bg-app-bgSecondary px-3 py-2"
+							className="min-h-11 justify-center rounded-lg border border-app-border bg-app-bgSecondary px-3 py-2"
 						>
 							<Text className="text-sm font-semibold text-app-primary">{t("goals.actions.createTarget")}</Text>
 						</Pressable>
 					</View>
 
 					<View className="gap-4">
+						{goalsData.length === 0 ? <Text className="rounded-2xl border border-app-border bg-app-card p-4 text-app-textSecondary">{t("home.goals.emptySubtitle")}</Text> : null}
 						{goalsData.map((goal) => (
 							<GoalTargetCard key={goal.id} goal={goal} onPress={handleGoalPress} />
 						))}
@@ -118,7 +110,6 @@ export default function GoalsScreen() {
 
 			<CreateGoalModal
 				visible={isCreateModalVisible}
-				isSubmitting={isCreatingTarget}
 				onClose={() => setIsCreateModalVisible(false)}
 				onCreateTarget={handleCreateTarget}
 			/>

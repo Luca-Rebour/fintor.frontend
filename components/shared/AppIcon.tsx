@@ -1,4 +1,4 @@
-import { APP_COLORS } from "../../constants/colors";
+import { useAppTheme } from "./app-theme";
 import React from "react";
 import type { ColorValue } from "react-native";
 
@@ -33,13 +33,14 @@ function normalizeLucideName(name: string) {
   return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
 }
 
-export function AppIcon({ name, size = 18, color = APP_COLORS.textPrimary, strokeWidth = 2, style }: AppIconProps) {
+export function AppIcon({ name, size = 18, color, strokeWidth = 2, style }: AppIconProps) {
+  const { colors } = useAppTheme();
   const lucideKey = normalizeLucideName(String(name || ""));
 
   const IconComponent =
     LucideIcons[lucideKey] ??
     LucideIcons.Circle;
 
-  return <IconComponent size={size} color={color} strokeWidth={strokeWidth} style={style as any} />;
+  return <IconComponent size={size} color={color ?? colors.textPrimary} strokeWidth={strokeWidth} style={style as any} />;
 }
 

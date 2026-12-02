@@ -1,4 +1,4 @@
-import { APP_COLORS } from "../../constants/colors";
+import { useAppTheme } from "../../components/shared/app-theme";
 import { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, Pressable, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -89,6 +89,7 @@ function MetricCard({
 }
 
 export default function AccountDetailsScreen() {
+  const { colors: themeColors } = useAppTheme();
   const { t } = useTranslation();
   const router = useRouter();
   const params = useLocalSearchParams<{
@@ -249,7 +250,7 @@ export default function AccountDetailsScreen() {
   if (isLoading) {
     return (
       <View className="flex-1 items-center justify-center bg-app-bgPrimary">
-        <ActivityIndicator size="large" color={APP_COLORS.actionPrimary} />
+        <ActivityIndicator size="large" color={themeColors.actionPrimary} />
       </View>
     );
   }
@@ -261,13 +262,13 @@ export default function AccountDetailsScreen() {
           onPress={() => router.replace("/tabs/accounts")}
           className="h-10 w-10 items-center justify-center rounded-full bg-app-surface"
         >
-          <AppIcon name="ArrowLeft" size={18} color={APP_COLORS.textPrimary} />
+          <AppIcon name="ArrowLeft" size={18} color={themeColors.textPrimary} />
         </Pressable>
 
         <Text className="text-xl font-bold text-app-textPrimary">{resolvedAccountName || t("accounts.detailsTitle")}</Text>
 
         <View className="h-10 w-10 items-center justify-center rounded-full bg-app-surface">
-          <AppIcon name="Ellipsis" size={18} color={APP_COLORS.textPrimary} />
+          <AppIcon name="Ellipsis" size={18} color={themeColors.textPrimary} />
         </View>
       </View>
 
@@ -301,7 +302,7 @@ export default function AccountDetailsScreen() {
                 label={t("accounts.monthlyIncome")}
                 value={formatCurrency(monthlyIncome, resolvedCurrencyCode)}
                 icon="ArrowDownLeft"
-                iconColor={APP_COLORS.success}
+                iconColor={themeColors.success}
                 iconBackground="#0D3B2A"
                 className="flex-1"
               />
@@ -312,7 +313,7 @@ export default function AccountDetailsScreen() {
                 label={t("accounts.allocatedToGoals")}
                 value={formatCurrency(allocatedToGoals, resolvedCurrencyCode)}
                 icon="Target"
-                iconColor={APP_COLORS.actionPrimary}
+                iconColor={themeColors.actionPrimary}
                 iconBackground="#083A4B"
               />
             </View>

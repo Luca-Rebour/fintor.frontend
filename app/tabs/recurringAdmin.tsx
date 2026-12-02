@@ -1,4 +1,4 @@
-import { APP_COLORS } from "../../constants/colors";
+import { useAppTheme } from "../../components/shared/app-theme";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -102,6 +102,7 @@ function sanitizeForm(next: CreateRecurringTransactionInput): CreateRecurringTra
 }
 
 export default function RecurringAdminScreen() {
+  const { colors: themeColors } = useAppTheme();
   const { t } = useTranslation();
   const router = useRouter();
   const params = useLocalSearchParams<{ openCreate?: string }>();
@@ -266,7 +267,7 @@ export default function RecurringAdminScreen() {
   if (isLoading) {
     return (
       <View className="flex-1 items-center justify-center bg-app-bgPrimary">
-        <ActivityIndicator size="large" color={APP_COLORS.actionPrimary} />
+        <ActivityIndicator size="large" color={themeColors.actionPrimary} />
       </View>
     );
   }
@@ -290,7 +291,6 @@ export default function RecurringAdminScreen() {
       <RecurringAdminHeader
         title={t("recurringAdmin.title")}
         onBackPress={() => router.push("/tabs/recurringTransactions")}
-        onActionPress={() => {}}
       />
 
       <ScrollView
@@ -300,24 +300,24 @@ export default function RecurringAdminScreen() {
           <RefreshControl
             refreshing={isRefreshing}
             onRefresh={handleRefresh}
-            tintColor={APP_COLORS.actionPrimary}
-            colors={[APP_COLORS.actionPrimary]}
+            tintColor={themeColors.actionPrimary}
+            colors={[themeColors.actionPrimary]}
           />
         }
       >
         <View className="mb-4 mt-1 flex-row border-b border-app-border">
           <Pressable onPress={() => setSelectedType(TransactionType.Expense)} className="mr-6 pb-2">
-            <Text className={`text-sm font-semibold ${selectedType === TransactionType.Expense ? "text-white" : "text-app-textMuted"}`}>
+            <Text className={`text-sm font-semibold ${selectedType === TransactionType.Expense ? "text-app-primary" : "text-app-textMuted"}`}>
               {t("recurring.type.expense")}
             </Text>
-            <View className={`mt-2 h-0.5 rounded-full ${selectedType === TransactionType.Expense ? "bg-app-accentBlue" : "bg-transparent"}`} />
+            <View className={`mt-2 h-0.5 rounded-full ${selectedType === TransactionType.Expense ? "bg-app-actionFill" : "bg-transparent"}`} />
           </Pressable>
 
           <Pressable onPress={() => setSelectedType(TransactionType.Income)} className="pb-2">
-            <Text className={`text-sm font-semibold ${selectedType === TransactionType.Income ? "text-white" : "text-app-textMuted"}`}>
+            <Text className={`text-sm font-semibold ${selectedType === TransactionType.Income ? "text-app-primary" : "text-app-textMuted"}`}>
               {t("recurring.type.income")}
             </Text>
-            <View className={`mt-2 h-0.5 rounded-full ${selectedType === TransactionType.Income ? "bg-app-accentBlue" : "bg-transparent"}`} />
+            <View className={`mt-2 h-0.5 rounded-full ${selectedType === TransactionType.Income ? "bg-app-actionFill" : "bg-transparent"}`} />
           </Pressable>
         </View>
 
@@ -340,7 +340,7 @@ export default function RecurringAdminScreen() {
 
         <Pressable
           onPress={openCreateModal}
-          className="mb-20 mt-3 flex-row items-center justify-center rounded-2xl bg-app-accentBlue px-4 py-4"
+          className="mb-20 mt-3 flex-row items-center justify-center rounded-2xl bg-app-actionFill px-4 py-4"
         >
           <View className="mr-2 h-5 w-5 items-center justify-center rounded-full border border-[#BFDBFE]">
             <AppIcon name="Plus" color="#DBEAFE" size={12} />

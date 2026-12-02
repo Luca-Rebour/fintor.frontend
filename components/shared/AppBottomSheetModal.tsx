@@ -1,4 +1,4 @@
-import { APP_COLORS } from "../../constants/colors";
+import { useAppTheme } from "./app-theme";
 import { PropsWithChildren, useCallback, useEffect, useMemo, useRef } from "react";
 import { StyleSheet } from "react-native";
 import {
@@ -27,6 +27,7 @@ export function AppBottomSheetModal({
   stackBehavior,
   children,
 }: AppBottomSheetModalProps) {
+  const { colors } = useAppTheme();
   const modalRef = useRef<BottomSheetModal>(null);
   const isPresentedRef = useRef(false);
 
@@ -123,7 +124,8 @@ export function AppBottomSheetModal({
       backdropComponent={renderBackdrop}
       onDismiss={handleDismiss}
       onChange={handleChange}
-      backgroundStyle={styles.sheetBackground}
+      backgroundStyle={[styles.sheetBackground, { backgroundColor: colors.surfaceCard, borderTopColor: colors.border }]}
+      handleIndicatorStyle={{ backgroundColor: colors.textMuted }}
       keyboardBehavior="interactive"
       keyboardBlurBehavior="restore"
     >
@@ -134,9 +136,7 @@ export function AppBottomSheetModal({
 
 const styles = StyleSheet.create({
   sheetBackground: {
-    backgroundColor: APP_COLORS.surfaceCard,
     borderTopWidth: 1,
-    borderTopColor: APP_COLORS.border,
   },
 });
 
