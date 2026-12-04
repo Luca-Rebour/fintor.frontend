@@ -59,6 +59,10 @@ function TransactionExpandedDetails({
   return (
     <View className="px-4 pb-4 pt-2 border-t border-app-border">
       <View className="rounded-xl p-3">
+        {transaction.transactionType === 2 && transaction.destinationAmount != null ? <View className="mb-3 gap-1">
+          <Text className="text-sm text-app-textPrimary">{t("transfers.destinationAmount")}: {transaction.destinationAmount.toFixed(2)} {transaction.destinationCurrencyCode}</Text>
+          {transaction.conversionRate != null ? <Text className="text-xs text-app-textSecondary">{t("transfers.rate")}: {transaction.conversionRate}</Text> : null}
+        </View> : null}
         {transaction.originalAmount != null && transaction.originalCurrencyCode && transaction.conversionRate != null ? (
           <View className="mb-3 gap-1">
             <Text className="text-sm text-app-textPrimary">{t("recurring.payment.history", {
@@ -193,8 +197,14 @@ export function TransactionListItem({
   );
 
   const color = transaction.categoryColor || themeColors.actionPrimary;
-  const categoryLabel = transaction.categoryName?.trim() || t("transactions.labels.otherCategory");
-  const accountLabel = transaction.accountName?.trim() || t("transactions.labels.mainAccount");
+  const isTransfer = transaction.transactionType === 2;
+  const categoryLabel = isTransfer ? t(transaction.isGoalAllocation ? "transfers.allocation" : "transfers.between")
+    : transaction.categoryName?.trim() || t("transactions.labels.otherCategory");
+  const accountLabel = isTransfer
+    ? `${transaction.accountName ?? ""} → ${transaction.isGoalAllocation
+      ? transaction.goalId ? transaction.goalTitle ?? "" : t("transfers.released")
+      : transaction.destinationAccountName ?? ""}`
+    : transaction.accountName?.trim() || t("transactions.labels.mainAccount");
   const currencyCode = displayCurrencyCode?.trim().toUpperCase() || transaction.currencyCode?.trim().toUpperCase() || "USD";
   const amountToDisplay = Number.isFinite(displayAmount) ? Math.abs(displayAmount as number) : Math.abs(transaction.amount);
 
@@ -242,7 +252,7 @@ export function TransactionListItem({
         >
           
           <AppIcon
-            name={transaction.icon as any}
+            name={isTransfer ? "ArrowRightLeft" : transaction.icon as any}
             color={transaction.categoryColor || themeColors.actionPrimary}
             size={20}
           />
@@ -268,10 +278,10 @@ export function TransactionListItem({
         <View style={{ width: 90, alignItems: "flex-end" }}>
           <Text
             className={`text-base font-semibold tabular-nums ${
-              transaction.transactionType == 1 ? "text-app-danger" : "text-app-success"
+              isTransfer ? "text-app-primary" : transaction.transactionType == 1 ? "text-app-danger" : "text-app-success"
             }`}
           >
-            {transaction.transactionType == 1 ? "-" : "+"}
+            {isTransfer ? transaction.isGoalAllocation ? "" : transaction.isIncomingTransfer ? "+" : "−" : transaction.transactionType == 1 ? "-" : "+"}
             {amountToDisplay.toFixed(2)}
           </Text>
           <Text className="mt-1 text-[10px] uppercase tracking-wide text-app-textSecondary">

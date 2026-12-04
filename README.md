@@ -29,6 +29,13 @@
   </p>
 </section>
 
+## Reports
+
+In Reports, select **Expenses** or **Income** to view the category breakdown,
+total and percentages for the selected period (1 week, 1 month, 6 months or
+12 months). Switching the movement type keeps the selected period. Periods
+without movements show an empty message for the selected type.
+
 ## Environment setup
 
 1. Duplicate `.env.example` as `.env`.
@@ -54,6 +61,14 @@ and selected language on login and foreground resume. Tapping the reminder opens
 Movements. Users must open the updated app once to register their time zone.
 
 ## Refreshing section data
+
+Movements → Transfer supports moving funds between your accounts or reserving
+available money for a goal in the source account. Reservations keep the account's
+total balance unchanged. Review the destination amount before confirming;
+cross-currency transfers allow a reference or manually entered rate. Transfers
+do not count as income or expenses. Accounts refresh on focus, and transfer
+creation/deletion invalidates cached goal balances. Deploy the matching backend
+and its Transfers SQLite migration before publishing this frontend.
 
 Pull down from the top of a data section to refresh it on Android, iOS, and the web/PWA. This also works when a list is empty or shorter than the screen. Password forms have no remote data to refresh.
 
@@ -110,6 +125,10 @@ The app uses `i18next` + `react-i18next` with Expo localization.
 The profile screen includes a simple language switch (Español / English), and language changes are persisted automatically.
 
 ## Monthly cash flow
+
+The Transactions balance and monthly summary keep amounts unchanged when the
+account currency matches the current base currency, even if the transaction
+retains an exchange rate from an earlier setting.
 
 The home screen converts current-month movements into the user's base currency
 before summing income and expenses. It uses current quotations, with one request

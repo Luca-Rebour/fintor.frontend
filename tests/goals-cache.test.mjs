@@ -148,3 +148,26 @@ test("an outdated in-flight response cannot overwrite a manual refresh", async (
   await old;
   assert.equal(goals.getGoalsSnapshot()[0].currentAmount, 50);
 });
+
+test("transfer creation preserves its type and destination and refreshes goal progress", async () => {
+  let amount = 0;
+  let posted;
+  const { goals, transactions } = setup({
+    apiGet: async () => [{ ...row("goal-1", amount), accountId: "account-1" }],
+    apiPost: async (url, body) => {
+      posted = { url, body }; amount = 250;
+      return { id: "transfer-1", transactionType: 2, amount: 250, accountId: "account-1",
+        goalId: "goal-1", goalTitle: "Viaje", isGoalAllocation: true };
+    },
+  });
+  await goals.getGoalsData();
+  const input = { requestId: "request-1", accountId: "account-1", goalId: "goal-1", amount: 250 };
+  const created = await transactions().addNewTransfer(input);
+  assert.equal(posted.url, "/transfers");
+  assert.equal(posted.body.requestId, "request-1");
+  assert.equal(created.transactionType, 2);
+  assert.equal(created.accountId, "account-1");
+  assert.equal(created.isGoalAllocation, true);
+  assert.equal((await goals.getGoalsData())[0].currentAmount, 250);
+  assert.equal(goals.getGoalsSnapshot()[0].accountId, "account-1");
+});

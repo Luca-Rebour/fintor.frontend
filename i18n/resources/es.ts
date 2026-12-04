@@ -1,4 +1,18 @@
 const es = {
+  transfers: {
+    pendingHint: "No pudimos confirmar el resultado. Reintentá la confirmación: se verificará la misma operación sin duplicarla.",
+    title: "Transferencia", source: "Cuenta de origen", destination: "Destino", account: "Otra cuenta", goal: "Meta",
+    available: "disponibles", amount: "Importe", description: "Descripción (opcional)", rate: "Tipo de cambio",
+    rateHint: "Revisá la tasa de referencia o ingresá la acordada. El importe final se calcula antes de confirmar.",
+    reserveHint: "El dinero permanece en la cuenta. Se reserva para la meta y se descuenta del saldo disponible.",
+    noGoals: "No hay metas en esta cuenta. Creá una meta vinculada a ella para reservar dinero.",
+    noAccounts: "Necesitás otra cuenta para transferir dinero.", review: "Revisar transferencia", confirm: "Confirmar transferencia",
+    sourceAmount: "Importe de origen", destinationAmount: "Importe de destino", edit: "Editar datos",
+    invalid: "Elegí origen y destino e ingresá un importe positivo de hasta dos decimales y una tasa válida.",
+    insufficient: "El importe supera el saldo disponible. El dinero reservado para metas no está disponible.",
+    failed: "No se pudo completar la transferencia.", success: "Transferencia realizada", successMessage: "Se actualizaron los saldos.",
+    allocation: "Asignación a meta", released: "Meta eliminada · reserva liberada", between: "Transferencia",
+  },
   common: {
     refreshing: "Actualizando…",
     refreshFailed: "No se pudo actualizar la información",
@@ -248,6 +262,10 @@ const es = {
       emptySubtitle: "Todavía no creaste ninguna meta.",
     },
     expenseChart: {
+      incomeTitle: "Ingresos por categoría",
+      incomeDistribution: "Distribución de ingresos. {{totalLabel}} {{total}}. {{categories}}",
+      noIncomeInPeriod: "No hay ingresos en este período.",
+      movementTypes: { expense: "Egresos", income: "Ingresos" },
       title: "Gastos por categoría",
       distribution: "Distribución del gasto. {{totalLabel}} {{total}}. {{categories}}",
       noExpensesInPeriod: "No hay gastos en este período.",

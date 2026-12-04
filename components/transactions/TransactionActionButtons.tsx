@@ -10,6 +10,7 @@ import { BottomActionMenu } from "../shared/BottomActionMenu";
 type TransactionActionButtonsProps = {
   onAddExpense?: () => void;
   onAddIncome?: () => void;
+  onAddTransfer?: () => void;
   onAddCategory?: () => void;
   onMenuOpen?: () => void;
 };
@@ -17,6 +18,7 @@ type TransactionActionButtonsProps = {
 export function TransactionActionButtons({
   onAddExpense,
   onAddIncome,
+  onAddTransfer,
   onAddCategory,
   onMenuOpen,
 }: TransactionActionButtonsProps) {
@@ -54,6 +56,7 @@ export function TransactionActionButtons({
         <View className="gap-1 px-3 py-2">
           <ActionMenuRow icon="DollarSign" color={themeColors.success} label={t("transactions.actions.addIncome")} onPress={() => handleActionPress(onAddIncome)} />
           <ActionMenuRow icon="CircleMinus" color={themeColors.danger} label={t("transactions.actions.addExpense")} onPress={() => handleActionPress(onAddExpense)} />
+          <ActionMenuRow icon="ArrowRightLeft" label={t("transfers.title")} onPress={() => handleActionPress(onAddTransfer)} />
           <ActionMenuRow icon="Tag" label={t("transactions.actions.addCategory")} onPress={() => handleActionPress(onAddCategory)} />
         </View>
       </BottomActionMenu>

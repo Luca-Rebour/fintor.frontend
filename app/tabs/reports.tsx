@@ -18,7 +18,7 @@ export default function ReportsScreen() {
   return (
     <ScrollView alwaysBounceVertical refreshControl={<AppRefreshControl {...refresh} />} className="flex-1 bg-app-bgPrimary" contentContainerClassName="mx-auto w-full max-w-2xl px-4 pb-8 pt-4">
       <ScreenHeading title={t("navigation.reports")} />
-      <ExpenseByCategoryChart ref={chart} />
+      <ExpenseByCategoryChart ref={chart} showMovementSelector />
       <ActionMenuRow card icon="ArrowLeftRight" label={t("navigation.activity")} onPress={() => router.navigate("/tabs/transactions")} />
     </ScrollView>
   );

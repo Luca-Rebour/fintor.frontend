@@ -7,16 +7,15 @@ import { getDashboardData } from "../../services/dashboard.service";
 import { resolveApiErrorMessage } from "../../i18n/resolve-api-error-message";
 import {
   mapOverviewSpendingToChartData,
-  OverviewCategoryExpense,
   ReportFilterDays,
+  ReportMovementType,
 } from "../../services/reports.service";
+import type { FinancialSummaryDTO } from "../../types/api/report";
 import { getAuthUserSnapshot, subscribeToAuthUser } from "../../services/auth.service";
 import { subscribeToExpenseCreated, subscribeToTransactionDeleted } from "../../services/transactions.service";
 import { AuthUserModel as User } from "../../types/models/auth.model";
 import { useAppTheme } from "../shared/app-theme";
 import { SpendingDonut } from "./SpendingDonut";
-
-type ExpenseByCategory = OverviewCategoryExpense;
 
 const FILTER_OPTIONS: { days: ReportFilterDays; key: "week1" | "month1" | "months6" | "months12" }[] = [
   { days: 7, key: "week1" },
@@ -37,15 +36,14 @@ function formatMoney(value: number, currencyCode: string, locale: string) {
 
 export type ExpenseChartHandle = { refresh: () => Promise<void> };
 
-export function ExpenseByCategoryChart({ ref }: { ref?: Ref<ExpenseChartHandle> } = {}) {
+export function ExpenseByCategoryChart({ ref, showMovementSelector = false }: {
+  ref?: Ref<ExpenseChartHandle>;
+  showMovementSelector?: boolean;
+} = {}) {
   const { colors: themeColors } = useAppTheme();
   const { t, i18n } = useTranslation();
-  const [overviewByDays, setOverviewByDays] = useState<Record<ReportFilterDays, ExpenseByCategory[]>>({
-    7: [],
-    30: [],
-    182: [],
-    365: [],
-  });
+  const [overviewByDays, setOverviewByDays] = useState<Record<ReportFilterDays, FinancialSummaryDTO> | null>(null);
+  const [movementType, setMovementType] = useState<ReportMovementType>("expense");
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<unknown>(null);
   const requestId = useRef(0);
@@ -75,12 +73,7 @@ export function ExpenseByCategoryChart({ ref }: { ref?: Ref<ExpenseChartHandle> 
       const dataset = await getDashboardData();
       if (currentRequest !== requestId.current) return;
 
-      setOverviewByDays({
-        7: mapOverviewSpendingToChartData(dataset[7]),
-        30: mapOverviewSpendingToChartData(dataset[30]),
-        182: mapOverviewSpendingToChartData(dataset[182]),
-        365: mapOverviewSpendingToChartData(dataset[365]),
-      });
+      setOverviewByDays(dataset);
     } catch (error) {
       if (currentRequest === requestId.current) setLoadError(error);
     } finally {
@@ -120,8 +113,8 @@ export function ExpenseByCategoryChart({ ref }: { ref?: Ref<ExpenseChartHandle> 
 
 
   const expensesByCategory = useMemo(
-    () => overviewByDays[selectedFilterDays] ?? [],
-    [overviewByDays, selectedFilterDays],
+    () => overviewByDays ? mapOverviewSpendingToChartData(overviewByDays[selectedFilterDays], movementType) : [],
+    [overviewByDays, selectedFilterDays, movementType],
   );
 
   const totalExpenses = useMemo(
@@ -148,11 +141,35 @@ export function ExpenseByCategoryChart({ ref }: { ref?: Ref<ExpenseChartHandle> 
 
   useEffect(() => {
     setIsDetailsExpanded(false);
-  }, [selectedFilterDays]);
+  }, [selectedFilterDays, movementType]);
 
   return (
     <View className="mb-5 rounded-2xl border border-app-border bg-app-card p-4">
-      <Text accessibilityRole="header" className="text-xl font-semibold text-app-textPrimary">{t("home.expenseChart.title")}</Text>
+      <Text accessibilityRole="header" className="text-xl font-semibold text-app-textPrimary">
+        {t(movementType === "income" ? "home.expenseChart.incomeTitle" : "home.expenseChart.title")}
+      </Text>
+
+      {showMovementSelector ? (
+        <View className="mt-4 flex-row gap-2">
+          {(["expense", "income"] as const).map((type) => {
+            const isSelected = movementType === type;
+            return (
+              <Pressable
+                key={type}
+                onPress={() => setMovementType(type)}
+                accessibilityRole="button"
+                aria-pressed={isSelected}
+                accessibilityState={{ selected: isSelected }}
+                className={`min-h-11 flex-1 items-center justify-center rounded-xl px-3 ${isSelected ? "bg-app-actionFill" : "bg-app-cardSoft"}`}
+              >
+                <Text className={`text-sm font-semibold ${isSelected ? "text-white" : "text-app-textSecondary"}`}>
+                  {t(`home.expenseChart.movementTypes.${type}`)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
 
       <View className="mt-4 flex-row flex-wrap gap-2">
         {FILTER_OPTIONS.map((option) => {
@@ -189,7 +206,9 @@ export function ExpenseByCategoryChart({ ref }: { ref?: Ref<ExpenseChartHandle> 
         </View>
       ) : expensesByCategory.length === 0 ? (
         <View className="mt-6 items-center justify-center rounded-2xl bg-app-cardSoft px-4 py-8">
-          <Text className="text-center text-sm text-app-textSecondary">{t("home.expenseChart.noExpensesInPeriod")}</Text>
+          <Text className="text-center text-sm text-app-textSecondary">
+            {t(movementType === "income" ? "home.expenseChart.noIncomeInPeriod" : "home.expenseChart.noExpensesInPeriod")}
+          </Text>
         </View>
       ) : (
         <>
@@ -197,7 +216,7 @@ export function ExpenseByCategoryChart({ ref }: { ref?: Ref<ExpenseChartHandle> 
             slices={slices}
             totalLabel={totalLabel}
             total={total}
-            accessibilityLabel={t("home.expenseChart.distribution", {
+            accessibilityLabel={t(movementType === "income" ? "home.expenseChart.incomeDistribution" : "home.expenseChart.distribution", {
               totalLabel,
               total,
               categories: slices.map((item) => `${item.category} ${item.percent}`).join(", "),

@@ -15,6 +15,7 @@ export type CreateGoalRequestDTO = {
 
 export type CreateGoalResponseDTO = {
   id: string;
+  accountId?: string;
   title: string;
   description: string;
   targetAmount: number;
@@ -29,6 +30,7 @@ export type CreateGoalResponseDTO = {
 
 export type GetGoalDTO = {
   id: string;
+  accountId?: string;
   title: string;
   description: string;
   targetAmount: number;

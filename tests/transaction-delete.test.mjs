@@ -8,7 +8,7 @@ import ts from "typescript";
 const require = createRequire(import.meta.url);
 
 // Exercise the screen's real event handlers without loading Expo native modules.
-function screenWithDelete(deleteTransactionById) {
+function screenWithDelete(deleteTransactionById, addNewTransaction) {
   const state = [];
   let cursor = 0;
   const hooks = {
@@ -35,7 +35,7 @@ function screenWithDelete(deleteTransactionById) {
     if (name === "react-native") return new Proxy({ Alert: { alert() {} } }, { get: (target, key) => target[key] ?? key });
     if (name === "react-i18next") return { useTranslation: () => ({ t: (key) => key }) };
     if (name.endsWith("app-theme")) return { useAppTheme: () => ({ colors: {} }) };
-    if (name.endsWith("transactions.service")) return { deleteTransactionById };
+    if (name.endsWith("transactions.service")) return { deleteTransactionById, addNewTransaction };
     if (name.endsWith("auth.service")) return { getAuthUserSnapshot: () => null };
     if (name.endsWith("resolve-api-error-message")) return { resolveApiErrorMessage: () => "Deletion failed" };
     if (name.endsWith("/toast")) return { showSuccessToast() {}, showErrorToast() {} };
@@ -49,6 +49,27 @@ function find(tree, type) {
   if (!tree || typeof tree !== "object") return undefined;
   if (tree.type === type) return tree;
   return [tree.props?.children].flat(Infinity).map((child) => find(child, type)).find(Boolean);
+}
+
+for (const [modal, handler, transactionType] of [
+  ["CreateIncomeModal", "onCreateIncome", 0],
+  ["CreateExpenseModal", "onCreateExpense", 1],
+]) {
+  for (const goalId of ["goal-1", null]) {
+    test(`${modal} preserves selected goal ${goalId} when preparing the transaction`, async () => {
+      const created = [];
+      const render = screenWithDelete(async () => {}, async (payload) => created.push(payload));
+      await find(render(), modal).props[handler]({
+        accountId: "account-1", categoryId: "category-1", amount: 125,
+        description: "Savings", transactionType, exchangeRate: null, goalId,
+      });
+      assert.equal(created.length, 1);
+      assert.equal(created[0].goalId, goalId);
+      assert.equal(created[0].transactionType, transactionType);
+      assert.equal(created[0].amount, 125);
+      assert.equal(created[0].exchangeRate, null);
+    });
+  }
 }
 
 function request(render, action = "onDeleteRequest") {

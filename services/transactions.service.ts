@@ -1,6 +1,7 @@
 import {
   CreateTransactionInputModel as CreateTransactionDTO,
   TransactionModel as TransactionDTO,
+  TransferInputModel,
 } from "../types/models/transaction.model";
 import {
   CreateTransactionResponseDTO,
@@ -130,4 +131,12 @@ export async function deleteTransactionById(transactionId: string): Promise<void
   } catch (error) {
     throw error;
   }
+}
+
+export async function addNewTransfer(input: TransferInputModel): Promise<TransactionDTO> {
+  const response = await apiPost<CreateTransactionResponseDTO>("/transfers", input);
+  const created = mapTransactionDtoToModel(response);
+  invalidateGoalsCache();
+  updateTransactionsStore([created, ...transactionsStore.filter((item) => item.id !== created.id)]);
+  return created;
 }

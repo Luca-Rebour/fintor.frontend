@@ -17,6 +17,7 @@ export async function calculateMonthlyCashFlow(
   if (!base) return null;
 
   const monthly = transactions.filter((transaction) => {
+    if (transaction.transactionType === 2) return false;
     const date = new Date(transaction.date);
     return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
   });

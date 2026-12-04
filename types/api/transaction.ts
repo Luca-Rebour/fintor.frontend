@@ -1,3 +1,5 @@
+import type { TransferDetails } from "../models/transaction.model";
+
 export type CreateTransactionRequestDTO = {
   accountId: string;
   categoryId: string;
@@ -9,7 +11,7 @@ export type CreateTransactionRequestDTO = {
   transactionType: number;
 };
 
-export type CreateTransactionResponseDTO = {
+export type CreateTransactionResponseDTO = TransferDetails & {
   originalAmount?: number | null;
   originalCurrencyCode?: string | null;
   conversionRate?: number | null;
@@ -30,7 +32,7 @@ export type CreateTransactionResponseDTO = {
   categoryColor?: string | null;
 };
 
-export type GetTransactionDTO = {
+export type GetTransactionDTO = TransferDetails & {
   originalAmount?: number | null;
   originalCurrencyCode?: string | null;
   conversionRate?: number | null;

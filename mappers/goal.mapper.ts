@@ -12,6 +12,7 @@ import { mapTransactionDtoToModel } from "./transaction.mapper";
 
 export function mapGoalDtoToModel(dto: GetGoalDTO | CreateGoalResponseDTO): GoalModel {
   return {
+    accountId: dto.accountId,
     id: String(dto.id ?? `goal_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`),
     title: String(dto.title ?? "Sin título").trim() || "Sin título",
     description: String(dto.description ?? "").trim(),

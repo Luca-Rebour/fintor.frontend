@@ -1,8 +1,8 @@
 import { useAppTheme } from "../../components/shared/app-theme";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, Text, View } from "react-native";
 import { AppRefreshControl } from "../../components/shared/AppRefreshControl";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { showSuccessToast } from "../../components/shared/toast";
 
@@ -101,10 +101,12 @@ export default function AccountsScreen() {
     showSuccessToast(t("accounts.success.accountCreatedTitle"), t("accounts.success.accountCreatedMessage"));
   }
 
-  useEffect(() => {
-    loadAccounts();
-    loadCurrencyOptions();
-  }, []);
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    void getAccountsSummaryData().then((data) => { if (active) { setAccounts(data); setIsLoading(false); } });
+    void loadCurrencyOptions();
+    return () => { active = false; };
+  }, []));
 
   return (
     <View className="flex-1 bg-app-bgPrimary px-4 pt-4">

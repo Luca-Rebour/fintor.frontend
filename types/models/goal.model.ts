@@ -12,6 +12,7 @@ export enum GoalReminderFrequency {
 
 export type GoalModel = {
   id: string;
+  accountId?: string;
   title: string;
   description: string;
   targetAmount: number;

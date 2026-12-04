@@ -1,6 +1,26 @@
-export type TransactionTypeModel = 0 | 1;
+export type TransactionTypeModel = 0 | 1 | 2;
 
-export type TransactionModel = {
+export type TransferInputModel = {
+  requestId: string;
+  accountId: string;
+  destinationAccountId?: string | null;
+  goalId?: string | null;
+  amount: number;
+  conversionRate?: number | null;
+  description?: string;
+};
+
+export type TransferDetails = {
+  accountId?: string;
+  destinationAccountId?: string | null;
+  destinationAccountName?: string | null;
+  destinationCurrencyCode?: string | null;
+  destinationAmount?: number | null;
+  isGoalAllocation?: boolean;
+  isIncomingTransfer?: boolean;
+};
+
+export type TransactionModel = TransferDetails & {
   id: string;
   date: string;
   amount: number;

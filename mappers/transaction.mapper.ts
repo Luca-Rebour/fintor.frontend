@@ -9,8 +9,8 @@ import {
   TransactionModel,
 } from "../types/models/transaction.model";
 
-function normalizeTransactionType(value: number): 0 | 1 {
-  return value === 0 ? 0 : 1;
+function normalizeTransactionType(value: number): 0 | 1 | 2 {
+  return value === 2 ? 2 : value === 0 ? 0 : 1;
 }
 
 export function mapTransactionDtoToModel(
@@ -22,6 +22,13 @@ export function mapTransactionDtoToModel(
   const apiCategoryColor = typeof dto.categoryColor === "string" ? dto.categoryColor.trim() : "";
 
   return {
+    accountId: dto.accountId,
+    destinationAccountId: dto.destinationAccountId,
+    destinationAccountName: dto.destinationAccountName,
+    destinationCurrencyCode: dto.destinationCurrencyCode,
+    destinationAmount: dto.destinationAmount,
+    isGoalAllocation: Boolean(dto.isGoalAllocation),
+    isIncomingTransfer: Boolean(dto.isIncomingTransfer),
     id: String(dto.id ?? `txn_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`),
     date: dto.date ?? new Date().toISOString(),
     amount: Number.isFinite(Number(dto.amount)) ? Number(dto.amount) : 0,

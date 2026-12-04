@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { AppIcon } from "../../components/shared/AppIcon";
 import {
   addNewTransaction,
+  addNewTransfer,
   deleteTransactionById,
   getTransactionsData,
   subscribeToTransactions,
@@ -29,6 +30,8 @@ import {
 } from "../../components/transactions/CreateExpenseModal";
 import { TransactionActionButtons } from "../../components/transactions/TransactionActionButtons";
 import { CreateIncomeModal} from "../../components/transactions/CreateIncomeModal";
+import { CreateTransferModal } from "../../components/transactions/CreateTransferModal";
+import type { TransferInputModel } from "../../types/models/transaction.model";
 import { CreateAccountModal } from "../../components/transactions/CreateAccountModal";
 import { CreateCategoryModal } from "../../components/transactions/CreateCategoryModal";
 import { TransactionListItem } from "../../components/transactions/TransactionListItem";
@@ -115,6 +118,7 @@ export default function TransactionsScreen() {
     useState(false);
   const [isCreateIncomeModalVisible, setIsCreateIncomeModalVisible] =
     useState(false);
+  const [isCreateTransferModalVisible, setIsCreateTransferModalVisible] = useState(false);
   const [isCreateAccountModalVisible, setIsCreateAccountModalVisible] =
     useState(false);
   const [isCreateCategoryModalVisible, setIsCreateCategoryModalVisible] =
@@ -126,6 +130,7 @@ export default function TransactionsScreen() {
   const deletionInProgress = useRef(false);
   const [authUser, setAuthUser] = useState<User | null>(getAuthUserSnapshot());
   const [baseToUsdRate, setBaseToUsdRate] = useState<number | null>(null);
+  const [transferDisplayRates, setTransferDisplayRates] = useState<Record<string, number>>({});
 
   function toggleFiltersMenu() {
     setIsFiltersMenuOpen((previous) => {
@@ -176,6 +181,9 @@ export default function TransactionsScreen() {
 
   function getAmountInBaseCurrency(transaction: TransactionDTO) {
     const amount = Math.abs(transaction.amount);
+    // Amount is already in the account currency; an old quotation must not
+    // convert it again when that currency matches the current base currency.
+    if (transaction.currencyCode.trim().toUpperCase() === baseCurrencyCode) return amount;
     const exchangeRate = Number(transaction.exchangeRate);
 
     if (Number.isFinite(exchangeRate) && exchangeRate > 0) {
@@ -186,6 +194,11 @@ export default function TransactionsScreen() {
   }
 
   function getDisplayAmount(transaction: TransactionDTO) {
+    if (transaction.transactionType === 2) {
+      const currency = transaction.currencyCode?.trim().toUpperCase() || "USD";
+      const target = amountDisplayCurrency === "USD" ? "USD" : baseCurrencyCode;
+      return Math.abs(transaction.amount) * (currency === target ? 1 : transferDisplayRates[`${currency}:${target}`] ?? NaN);
+    }
     const amountInBaseCurrency = getAmountInBaseCurrency(transaction);
 
     if (amountDisplayCurrency === "BASE") {
@@ -209,6 +222,19 @@ export default function TransactionsScreen() {
   }
 
   const summaryCurrencyCode = amountDisplayCurrency === "USD" ? "USD" : baseCurrencyCode;
+  useEffect(() => {
+    let active = true;
+    const currencies = new Set(transactionsData.filter((item) => item.transactionType === 2)
+      .flatMap((item) => [item.currencyCode, item.destinationCurrencyCode ?? item.currencyCode]));
+    void Promise.all([...currencies].map(async (currency) => {
+      const rate = currency === summaryCurrencyCode ? 1 : await getExchangeRateForCurrencies(currency, summaryCurrencyCode);
+      return [currency, rate] as const;
+    })).then((entries) => {
+      if (active) setTransferDisplayRates(Object.fromEntries(entries.filter((entry) => entry[1] != null)
+        .map(([currency, rate]) => [`${currency}:${summaryCurrencyCode}`, rate as number])));
+    });
+    return () => { active = false; };
+  }, [transactionsData, summaryCurrencyCode]);
 
   async function buildTransactionPayload(
     payload: CreateTransactionDTO,
@@ -230,6 +256,7 @@ export default function TransactionsScreen() {
       transactionType,
       icon: payload.icon,
       accountId: payload.accountId,
+      goalId: payload.goalId ?? null,
       exchangeRate,
     };
   }
@@ -324,9 +351,13 @@ export default function TransactionsScreen() {
     }
 
     const normalizedSelectedAccount = selectedLabel.trim().toLowerCase();
-    return transactionsData.filter(
-      (transaction) => transaction.accountName?.trim().toLowerCase() === normalizedSelectedAccount,
-    );
+    return transactionsData.filter((transaction) => transaction.accountId === selectedAccountValue ||
+      transaction.destinationAccountId === selectedAccountValue ||
+      (!transaction.accountId && transaction.accountName?.trim().toLowerCase() === normalizedSelectedAccount))
+      .map((transaction) => transaction.destinationAccountId === selectedAccountValue ? {
+        ...transaction, amount: transaction.destinationAmount ?? 0,
+        currencyCode: transaction.destinationCurrencyCode ?? transaction.currencyCode, isIncomingTransfer: true,
+      } : transaction);
   }, [transactionsData, accountOptions, selectedAccountValue]);
 
   const monthlySummary = useMemo(
@@ -372,7 +403,14 @@ export default function TransactionsScreen() {
   }, [groupedTransactions]);
 
   const overallBalance = useMemo(() => {
-    return filteredTransactions.reduce((balance, transaction) => {
+    return filteredTransactions.reduce<number | null>((balance, transaction) => {
+      if (balance === null) return null;
+      if (transaction.transactionType === 2) {
+        if (selectedAccountValue === ALL_ACCOUNTS_VALUE || transaction.isGoalAllocation) return balance;
+        const transferAmount = getDisplayAmount(transaction);
+        if (!Number.isFinite(transferAmount)) return null;
+        return balance + (transaction.isIncomingTransfer ? transferAmount : -transferAmount);
+      }
       const amount = getDisplayAmount(transaction);
 
       if (transaction.transactionType === 0) {
@@ -385,7 +423,7 @@ export default function TransactionsScreen() {
 
       return balance;
     }, 0);
-  }, [filteredTransactions, amountDisplayCurrency, baseToUsdRate, baseCurrencyCode]);
+  }, [filteredTransactions, amountDisplayCurrency, baseToUsdRate, baseCurrencyCode, selectedAccountValue, transferDisplayRates]);
 
   const toggleExpanded = (id: string) => {
     setExpandedTransactionId((prev) => (prev === id ? null : id));
@@ -405,6 +443,12 @@ export default function TransactionsScreen() {
       showErrorToast(t("transactions.errors.genericTitle"), message);
       throw createError;
     }
+  }
+
+  async function handleCreateTransfer(payload: TransferInputModel) {
+    await addNewTransfer(payload);
+    void loadAccounts();
+    showSuccessToast(t("transfers.success"), t("transfers.successMessage"));
   }
 
   async function handleCreateIncome(payload: CreateTransactionDTO) {
@@ -716,6 +760,7 @@ export default function TransactionsScreen() {
       <TransactionActionButtons
         onAddExpense={() => setIsCreateExpenseModalVisible(true)}
         onAddIncome={() => setIsCreateIncomeModalVisible(true)}
+        onAddTransfer={() => setIsCreateTransferModalVisible(true)}
         onAddCategory={() => setIsCreateCategoryModalVisible(true)}
         onMenuOpen={() => {
           loadCurrencyOptions();
@@ -733,6 +778,7 @@ export default function TransactionsScreen() {
         onClose={() => setIsCreateIncomeModalVisible(false)}
         onCreateIncome={handleCreateIncome}
       />
+      <CreateTransferModal visible={isCreateTransferModalVisible} onClose={() => setIsCreateTransferModalVisible(false)} onCreateTransfer={handleCreateTransfer} />
 
       <CreateAccountModal
         visible={isCreateAccountModalVisible}

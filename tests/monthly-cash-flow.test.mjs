@@ -6,6 +6,12 @@ const now = new Date(2026, 10, 24);
 const movement = (amount, currencyCode, transactionType = 0, date = new Date(2026, 10, 5).toISOString()) =>
   ({ amount, currencyCode, transactionType, date });
 
+test("transfers never enter cash flow or require exchange quotations", async () => {
+  const result = await calculateMonthlyCashFlow([movement(100, "USD"), movement(999, "EUR", 2)], "USD",
+    async () => { throw new Error("Transfers must not request a rate"); }, now);
+  assert.deepEqual(result, { totalIncome: 100, totalExpenses: 0 });
+});
+
 test("converts USD and UYU before adding and requests each foreign rate once", async () => {
   const calls = [];
   const totals = await calculateMonthlyCashFlow([

@@ -6,7 +6,7 @@ import { AppIcon } from "../shared/AppIcon";
 type TransactionSummaryCardsProps = {
   monthlySpending: number;
   monthlyIncome: number;
-  balance: number;
+  balance: number | null;
   currencyCode: string;
 };
 
@@ -26,7 +26,7 @@ export function TransactionSummaryCards({
         {t("transactions.summary.balance")}
       </Text>
       <Text className="mb-4 mt-1 text-3xl font-semibold tracking-tight tabular-nums text-app-textPrimary">
-          {normalizedCurrencyCode} {balance.toFixed(2)}
+          {normalizedCurrencyCode} {balance === null ? "—" : balance.toFixed(2)}
       </Text>
       {[
         { label: t("transactions.summary.monthlyIncome"), amount: monthlyIncome, icon: "ArrowDownLeft", color: themeColors.success },

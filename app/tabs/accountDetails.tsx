@@ -238,6 +238,8 @@ export default function AccountDetailsScreen() {
           onPress: async () => {
             try {
               await deleteTransactionById(transactionId);
+              const refreshedDetail = await getAccountDetailData(accountId);
+              if (refreshedDetail) { setAccountDetail(refreshedDetail); setTransactions(refreshedDetail.transactions); }
               setTransactions((previous) => previous.filter((transaction) => transaction.id !== transactionId));
               setAccountDetail((previous) =>
                 previous

@@ -1,4 +1,18 @@
 const en = {
+  transfers: {
+    pendingHint: "We could not confirm the result. Retry confirmation to check the same operation without duplicating it.",
+    title: "Transfer", source: "Source account", destination: "Destination", account: "Another account", goal: "Goal",
+    available: "available", amount: "Amount", description: "Description (optional)", rate: "Exchange rate",
+    rateHint: "Review the reference rate or enter your agreed rate. The final amount is calculated before confirmation.",
+    reserveHint: "The money stays in your account. It is reserved for the goal and deducted from the available balance.",
+    noGoals: "There are no goals in this account. Create a goal linked to it to reserve money.",
+    noAccounts: "You need another account to transfer money.", review: "Review transfer", confirm: "Confirm transfer",
+    sourceAmount: "Source amount", destinationAmount: "Destination amount", edit: "Edit details",
+    invalid: "Choose a source and destination and enter a positive amount with up to two decimals and a valid rate.",
+    insufficient: "The amount exceeds your available balance. Money reserved for goals is unavailable.",
+    failed: "The transfer could not be completed.", success: "Transfer completed", successMessage: "Balances have been updated.",
+    allocation: "Goal allocation", released: "Goal deleted · reservation released", between: "Transfer",
+  },
   common: {
     refreshing: "Refreshing…",
     refreshFailed: "Could not refresh the information",
@@ -248,6 +262,10 @@ const en = {
       emptySubtitle: "You have not created any goals yet.",
     },
     expenseChart: {
+      incomeTitle: "Income by category",
+      incomeDistribution: "Income breakdown. {{totalLabel}} {{total}}. {{categories}}",
+      noIncomeInPeriod: "No income in this period.",
+      movementTypes: { expense: "Expenses", income: "Income" },
       title: "Expenses by category",
       distribution: "Spending breakdown. {{totalLabel}} {{total}}. {{categories}}",
       noExpensesInPeriod: "No expenses in this period.",

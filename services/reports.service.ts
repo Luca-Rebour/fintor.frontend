@@ -4,6 +4,7 @@ import { FinancialSummaryDTO, GetFinancialSummaryResponseDTO } from "../types/ap
 import { apiGet } from "./api.client";
 
 export type ReportFilterDays = 7 | 30 | 182 | 365;
+export type ReportMovementType = "expense" | "income";
 
 export type OverviewCategoryExpense = {
   category: string;
@@ -63,8 +64,10 @@ export async function getOverviewDataset(): Promise<OverviewDataset> {
 
 export function mapOverviewSpendingToChartData(
   overview: FinancialSummaryDTO,
+  movementType: ReportMovementType = "expense",
 ): OverviewCategoryExpense[] {
-  return overview.categorySpending
+  const categories = movementType === "income" ? overview.categoryEarning : overview.categorySpending;
+  return categories
     .map((item) => {
       const category = item.categoryName?.trim() || "Sin categoría";
       const amount = Math.abs(Number(item.total) || 0);

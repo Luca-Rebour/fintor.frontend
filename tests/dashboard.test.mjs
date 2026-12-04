@@ -10,7 +10,7 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 
 // Run the actual service and mapper with only the HTTP transport replaced.
 // Transpiling in memory avoids importing Expo's native token storage in Node.
-function dashboardWithTransport(apiGet) {
+function dashboardWithTransport(apiGet, entry = "services/dashboard.service.ts") {
   const modules = new Map();
   function load(file) {
     if (modules.has(file)) return modules.get(file).exports;
@@ -28,7 +28,7 @@ function dashboardWithTransport(apiGet) {
     vm.runInThisContext(`(function(require, module, exports) { ${outputText}\n})`, { filename: file })(require, module, module.exports);
     return module.exports;
   }
-  return load(path.join(root, "services/dashboard.service.ts"));
+  return load(path.join(root, entry));
 }
 
 const row = (daysAgo, totalExpense) => ({
@@ -77,4 +77,31 @@ test("malformed report payloads fail rather than showing an empty success", asyn
   for (const payload of [null, {}, "invalid"]) {
     await assert.rejects(dashboardWithTransport(async () => payload).getDashboardData(), /Invalid overview response/);
   }
+});
+
+test("reports map income and expenses independently for every period", async () => {
+  const apiGet = async () => [7, 30, 182, 365].map((days) => ({
+    ...row(days, days),
+    categoryEarning: [
+      { categoryName: "Salary", categoryColor: "#abcdef", total: days * 10 },
+      { categoryName: "Refund", categoryColor: "#123456", total: 5 },
+      { categoryName: "Empty", total: 0 },
+    ],
+  }));
+  const service = dashboardWithTransport(apiGet, "services/reports.service.ts");
+  const dataset = await service.getOverviewDataset();
+  for (const days of [7, 30, 182, 365]) {
+    const income = service.mapOverviewSpendingToChartData(dataset[days], "income");
+    assert.deepEqual(income.map((item) => item.category), ["Salary", "Refund"]);
+    assert.equal(income[0].amount, days * 10);
+    assert.equal(income[0].color, "#abcdef");
+    const expenses = service.mapOverviewSpendingToChartData(dataset[days]);
+    assert.deepEqual(expenses.map((item) => item.category), ["Food"]);
+    assert.equal(expenses[0].amount, days);
+  }
+});
+
+test("income reports stay empty when the period only has expenses", () => {
+  const service = dashboardWithTransport(async () => [], "services/reports.service.ts");
+  assert.deepEqual(service.mapOverviewSpendingToChartData(row(30, 50), "income"), []);
 });
