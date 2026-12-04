@@ -6,7 +6,8 @@ self.addEventListener('push', (event) => {
   let payload = {};
   try { payload = event.data?.json() ?? {}; } catch { /* Always show a visible notification. */ }
   const url = allowedRoutes.has(payload.url) ? payload.url : '/';
-  event.waitUntil(self.registration.showNotification('Fintor', {
+  const title = typeof payload.title === 'string' && payload.title.trim() ? payload.title : 'Fintor';
+  event.waitUntil(self.registration.showNotification(title, {
     body: typeof payload.body === 'string' ? payload.body : '',
     icon: '/pwa/icon-192.png',
     data: { url },

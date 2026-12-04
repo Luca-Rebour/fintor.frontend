@@ -52,20 +52,28 @@ test("a custom reminder time can be saved and loaded without foreground sync res
 test("web push keeps the daily reminder destination and opens Movements", async () => {
   const listeners = new Map();
   let notification;
+  let notificationTitle;
   let destination;
   const self = {
     addEventListener: (name, fn) => listeners.set(name, fn),
-    registration: { showNotification: async (title, options) => { notification = options; } },
+    registration: { showNotification: async (title, options) => { notificationTitle = title; notification = options; } },
     clients: { matchAll: async () => [], openWindow: async (url) => { destination = url; } },
   };
   vm.runInNewContext(fs.readFileSync(new URL("../public/sw.js", import.meta.url), "utf8"), { self, URL });
   let pending;
-  listeners.get("push")({ data: { json: () => ({ body: "¿Registraste tus gastos de hoy?", url: "/tabs/transactions" }) }, waitUntil: (promise) => { pending = promise; } });
+  listeners.get("push")({ data: { json: () => ({ title: "¿Registraste tus gastos?", body: "¡Recuerda registrar los gastos del día de hoy!", url: "/tabs/transactions" }) }, waitUntil: (promise) => { pending = promise; } });
   await pending;
+  assert.equal(notificationTitle, "¿Registraste tus gastos?");
+  assert.equal(notification.body, "¡Recuerda registrar los gastos del día de hoy!");
   assert.equal(notification.data.url, "/tabs/transactions");
   listeners.get("notificationclick")({ notification: { ...notification, close() {} }, waitUntil: (promise) => { pending = promise; } });
   await pending;
   assert.equal(destination, "/tabs/transactions");
+  for (const title of [undefined, "", "   ", 42]) {
+    listeners.get("push")({ data: { json: () => ({ title, body: "Legacy notification" }) }, waitUntil: (promise) => { pending = promise; } });
+    await pending;
+    assert.equal(notificationTitle, "Fintor");
+  }
 });
 
 test("native notification taps wait for authentication, open Movements once and reject other destinations", async () => {
